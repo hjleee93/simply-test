@@ -20,6 +20,12 @@ export function needsManualImageSave() {
   return isIos() || isInAppBrowser()
 }
 
+function canvasBackground(node: HTMLElement) {
+  const color = getComputedStyle(node).backgroundColor
+  if (!color || color === 'transparent' || color === 'rgba(0, 0, 0, 0)') return '#f9f9fa'
+  return color
+}
+
 function waitForImages(node: HTMLElement) {
   const images = [...node.querySelectorAll('img')]
 
@@ -54,7 +60,7 @@ export async function captureElementAsPng(node: HTMLElement): Promise<Blob> {
     const options = {
       cacheBust: true,
       pixelRatio: 2,
-      backgroundColor: '#fff9e8',
+      backgroundColor: canvasBackground(node),
       width,
       height,
       skipFonts: true,

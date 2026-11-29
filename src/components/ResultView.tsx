@@ -85,32 +85,37 @@ function ResultHeaderView({
   const captionClass = header.tone === 'halloween' ? 'text-[#7346a8]' : 'text-muted'
   const headlineClass =
     header.mode === 'score'
-      ? 'mt-3 text-lg font-extrabold text-ink'
+      ? 'mt-2 text-[26px] font-black leading-tight tracking-tight text-ink'
       : header.tone === 'halloween'
-        ? 'text-[22px] font-extrabold leading-snug text-[#2a1450]'
-        : 'text-[22px] font-extrabold leading-snug text-ink'
+        ? 'text-[28px] font-black leading-tight tracking-tight text-[#2a1450]'
+        : 'text-[28px] font-black leading-tight tracking-tight text-ink'
+  const line = header.oneLiner ?? header.subtitle
+  const tag =
+    header.oneLiner && header.subtitle && header.subtitle !== header.oneLiner ? header.subtitle : null
 
   return (
     <section className="text-center">
       <p className={`mb-1 text-sm font-bold ${captionClass}`}>{header.caption}</p>
       {header.mode === 'score' ? (
-        <p className="text-5xl font-bold text-ink">
+        <p className="text-[64px] font-black leading-none tracking-tight text-ink">
           {header.percent}
-          <span className="text-[28px] font-bold text-accent">%</span>
+          <span className="text-[32px] font-black text-accent">%</span>
         </p>
       ) : null}
       <p className={headlineClass}>{header.headline}</p>
-      {header.oneLiner ? <p className="mt-2 text-[15px] font-bold text-accent">{header.oneLiner}</p> : null}
+      {line ? (
+        <p className="mx-auto mt-3 max-w-[18rem] text-[17px] font-bold leading-snug text-ink">{line}</p>
+      ) : null}
+      {tag ? <span className="mt-2 block text-sm font-bold text-muted">{tag}</span> : null}
       {header.keywordBadge ? (
         <span className="mt-3 inline-block rounded-md border-2 border-[#2a1450] bg-[#ffb247] px-3 py-1 text-sm font-bold text-[#2a1450]">
           {header.keywordBadge}
         </span>
       ) : null}
-      {header.subtitle ? <span className="mt-2 block text-sm font-bold text-muted">{header.subtitle}</span> : null}
       {header.matchText ? (
         <p className={`mt-2 text-xs font-bold ${captionClass}`}>{header.matchText}</p>
       ) : null}
-      <ResultPeerStat percent={peerPercent} className={header.tone === 'halloween' ? 'text-[#7346a8]' : undefined} />
+      <ResultPeerStat percent={peerPercent} variant="badge" />
     </section>
   )
 }
@@ -129,43 +134,37 @@ export default function ResultView({
 }: ResultViewProps) {
   const shareRef = useRef<HTMLDivElement>(null)
   const isIdolResult = testId === 'idol-debut-type-test'
+  const notes = blocks.filter((block) => block.kind === 'note')
+  const analysis = blocks.filter((block) => block.kind !== 'note')
+  const posterClass =
+    header.tone === 'halloween'
+      ? 'rounded-2xl border-2 border-[#2a1450] bg-[#fff7ef] px-5 pb-4 pt-5'
+      : 'rounded-2xl border-2 border-ink bg-white px-5 pb-4 pt-5'
 
   return (
     <div>
-      <div ref={shareRef} className="rounded-3xl bg-cream px-2 py-3">
-        {(header.poster || isIdolResult) && result.characterImage ? (
-          <img
-            src={resolveCharacterImage(result.characterImage)}
-            alt={`${result.title} ${header.poster ? '영화 포스터' : '결과 카드'}`}
-            className={`mx-auto mb-5 w-full rounded-2xl border-2 border-ink object-contain ${isIdolResult ? 'max-w-[360px]' : 'max-w-[320px]'}`}
-          />
-        ) : (
-          <ResultCharacter resultId={result.id} emoji={result.emoji} image={result.characterImage} />
-        )}
+      <div ref={shareRef} className={header.tone === 'halloween' ? 'bg-[#fff7ef] p-1' : 'bg-white p-1'}>
+        <div className={posterClass}>
+          {(header.poster || isIdolResult) && result.characterImage ? (
+            <img
+              src={resolveCharacterImage(result.characterImage)}
+              alt={`${result.title} ${header.poster ? '영화 포스터' : '결과 카드'}`}
+              className={`mx-auto mb-4 w-full rounded-2xl border-2 border-ink object-contain ${isIdolResult ? 'max-w-[360px]' : 'max-w-[280px]'}`}
+            />
+          ) : (
+            <ResultCharacter resultId={result.id} emoji={result.emoji} image={result.characterImage} />
+          )}
 
-        <ResultHeaderView header={header} peerPercent={peerPercent} />
+          <ResultHeaderView header={header} peerPercent={peerPercent} />
 
-        {header.divider ? (
-          <div className="my-5 flex items-center justify-center gap-2 text-xs font-bold text-muted">
-            <span className="h-px w-8 bg-gray-200" />
-            {header.divider}
-            <span className="h-px w-8 bg-gray-200" />
-          </div>
-        ) : (
-          <div className="mt-6" />
-        )}
-
-        {blocks.map((block, index) => (
-          <ResultBlockView key={`${block.kind}-${block.kind === 'note' ? block.text : block.title ?? index}`} block={block} tone={header.tone} />
-        ))}
-
-        <p className="flex items-center justify-center gap-1.5 text-center text-xs font-bold text-muted">
-          <Logo showText iconClassName="h-4 w-4" className="gap-1" />
-          <span>· {testTitle}</span>
-        </p>
+          <p className="mt-5 flex items-center justify-center gap-1.5 border-t border-ink/10 pt-3 text-center text-xs font-bold text-muted">
+            <Logo showText iconClassName="h-4 w-4" className="gap-1" />
+            <span>· {testTitle}</span>
+          </p>
+        </div>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-5">
         <ResultShareActions
           shareRef={shareRef}
           thresholdPercent={header.percent}
@@ -176,6 +175,36 @@ export default function ResultView({
           resultId={result.id}
         />
       </div>
+
+      {notes.map((block) => (
+        <p
+          key={block.text}
+          className={`mt-3 text-center text-[14px] font-bold leading-relaxed ${
+            header.tone === 'halloween' ? 'text-[#ffb247]' : 'text-ink'
+          }`}
+        >
+          {block.text}
+        </p>
+      ))}
+
+      {analysis.length > 0 ? (
+        <div className={header.tone === 'halloween' ? 'mt-8 rounded-2xl bg-[#fff7ef] px-4 py-5' : 'mt-8'}>
+          {header.divider ? (
+            <div className="mb-5 flex items-center justify-center gap-2 text-xs font-bold text-muted">
+              <span className="h-px w-8 bg-gray-200" />
+              {header.divider}
+              <span className="h-px w-8 bg-gray-200" />
+            </div>
+          ) : null}
+          {analysis.map((block, index) => (
+            <ResultBlockView
+              key={`${block.kind}-${block.kind === 'note' ? block.text : block.title ?? index}`}
+              block={block}
+              tone={header.tone}
+            />
+          ))}
+        </div>
+      ) : null}
 
       <div className="mt-4 grid grid-cols-2 gap-2">
         <button type="button" className={ui.btnSecondary} onClick={onRetry}>
