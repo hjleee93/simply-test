@@ -128,15 +128,16 @@ export default function ResultView({
   onHome,
 }: ResultViewProps) {
   const shareRef = useRef<HTMLDivElement>(null)
+  const isIdolResult = testId === 'idol-debut-type-test'
 
   return (
     <div>
       <div ref={shareRef} className="rounded-3xl bg-cream px-2 py-3">
-        {header.poster && result.characterImage ? (
+        {(header.poster || isIdolResult) && result.characterImage ? (
           <img
             src={resolveCharacterImage(result.characterImage)}
-            alt={`${result.title} 영화 포스터`}
-            className="mx-auto mb-5 w-full max-w-[320px] rounded-2xl border-2 border-ink object-contain"
+            alt={`${result.title} ${header.poster ? '영화 포스터' : '결과 카드'}`}
+            className={`mx-auto mb-5 w-full rounded-2xl border-2 border-ink object-contain ${isIdolResult ? 'max-w-[360px]' : 'max-w-[320px]'}`}
           />
         ) : (
           <ResultCharacter resultId={result.id} emoji={result.emoji} image={result.characterImage} />
