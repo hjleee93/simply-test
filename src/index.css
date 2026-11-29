@@ -44,7 +44,7 @@
 
 @layer base {
   body {
-    @apply min-w-[320px] bg-cream font-sans text-base text-ink;
+    @apply min-w-[320px] bg-cream font-sans text-base text-ink antialiased;
   }
 
   #root {

@@ -8,7 +8,7 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
   'image/webp': 'webp',
 }
 
-export type AdminImageKind = 'thumbnail' | 'og'
+export type AdminImageKind = 'thumbnail' | 'og' | 'question'
 
 export function extensionForImage(type: string, size: number): string {
   if (size <= 0) throw new Error('파일이 비어 있어요.')
@@ -31,5 +31,5 @@ export function publicImageUrl(key: string): string {
 }
 
 export function isAdminImageKind(value: unknown): value is AdminImageKind {
-  return value === 'thumbnail' || value === 'og'
+  return value === 'thumbnail' || value === 'og' || value === 'question'
 }

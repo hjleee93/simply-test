@@ -6,13 +6,14 @@ import { uploadAdminImage } from '../lib/uploadAdminImage'
 
 interface AdminImageUploadProps {
   label: string
-  hint: string
+  hint?: string
   kind: AdminImageKind
   testId: string
   value: string
   onChange: (value: string) => void
   placeholder?: string
   onDimensions?: (size: { width: number; height: number }) => void
+  compact?: boolean
 }
 
 function fieldClassName() {
@@ -44,6 +45,7 @@ export default function AdminImageUpload({
   onChange,
   placeholder,
   onDimensions,
+  compact = false,
 }: AdminImageUploadProps) {
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
@@ -75,7 +77,7 @@ export default function AdminImageUpload({
   }
 
   return (
-    <div className="sm:col-span-2">
+    <div className={compact ? '' : 'sm:col-span-2'}>
       <label className="block text-sm font-bold text-ink">
         {label}
         <input
@@ -95,13 +97,13 @@ export default function AdminImageUpload({
           onChange={onFile}
         />
       </label>
-      <span className="mt-1 block text-xs font-normal text-muted">{hint}</span>
+      {hint ? <span className="mt-1 block text-xs font-normal text-muted">{hint}</span> : null}
       {error ? <p className="mt-1 text-xs font-bold text-accent">{error}</p> : null}
       {preview ? (
         <img
           src={preview}
           alt=""
-          className="mt-3 h-32 w-auto max-w-full rounded-md border border-ink/20 object-contain"
+          className={compact ? 'mt-2 h-20 w-auto max-w-full rounded-md border border-ink/20 object-contain' : 'mt-3 h-32 w-auto max-w-full rounded-md border border-ink/20 object-contain'}
         />
       ) : null}
     </div>

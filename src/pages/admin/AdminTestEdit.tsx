@@ -67,6 +67,75 @@ function fieldClassName() {
   return 'mt-1 w-full rounded-md border-2 border-ink px-3 py-2 text-sm'
 }
 
+function parseQuestions(raw: string): Question[] | null {
+  try {
+    const value = JSON.parse(raw) as unknown
+    if (!Array.isArray(value)) return null
+    return value as Question[]
+  } catch {
+    return null
+  }
+}
+
+function withQuestionImage(raw: string, index: number, image: string): string {
+  const questions = parseQuestions(raw)
+  if (!questions?.[index]) return raw
+  const next = questions.map((question, questionIndex) => {
+    if (questionIndex !== index) return question
+    const trimmed = image.trim()
+    if (!trimmed) {
+      const rest = { ...question }
+      delete rest.image
+      return rest
+    }
+    return { ...question, image: trimmed }
+  })
+  return JSON.stringify(next, null, 2)
+}
+
+function QuestionImages({
+  testId,
+  questionsJson,
+  onImage,
+}: {
+  testId: string
+  questionsJson: string
+  onImage: (index: number, image: string) => void
+}) {
+  const questions = parseQuestions(questionsJson)
+  if (!questions) {
+    return (
+      <p className="text-sm text-muted">questions JSON이 올바른 배열이면 질문마다 이미지를 올릴 수 있어요.</p>
+    )
+  }
+  if (questions.length === 0) return null
+
+  return (
+    <div>
+      <p className="text-sm font-bold text-ink">질문 이미지</p>
+      <p className="mt-1 text-xs text-muted">올린 주소는 아래 questions JSON에 들어가고, 저장해야 시험 화면에 나와요.</p>
+      <div className="mt-3 space-y-4">
+        {questions.map((question, index) => {
+          const text = question.question.replace(/\s+/g, ' ').trim() || '질문'
+          const short = text.length > 42 ? `${text.slice(0, 42)}…` : text
+          return (
+          <AdminImageUpload
+            key={question.id ?? index}
+            compact
+            label={`${index + 1}. ${short}`}
+            kind="question"
+            testId={testId}
+            value={question.image ?? ''}
+            placeholder="없으면 글만 보여요"
+            onChange={(value) => onImage(index, value)}
+          />
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function parseOptionalDimension(value: string): number | null | undefined {
   if (value === '') return null
   if (!/^\d+$/.test(value)) return undefined
@@ -424,6 +493,14 @@ export default function AdminTestEdit() {
             className={fieldClassName()}
           />
         </div>
+
+        <QuestionImages
+          testId={input.id}
+          questionsJson={questionsJson}
+          onImage={(index, image) =>
+            setQuestionsJson((current) => withQuestionImage(current, index, image))
+          }
+        />
 
         <label className="block text-sm font-bold text-ink">
           questions (JSON)

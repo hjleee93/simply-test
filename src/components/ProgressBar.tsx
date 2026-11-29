@@ -2,12 +2,30 @@ interface ProgressBarProps {
   current: number
   total: number
   theme?: 'default' | 'halloween' | 'meme'
+  /** 숫자 없이 굵은 막대만. 시험 화면 헤더 아래에 쓴다 */
+  bare?: boolean
 }
 
-export default function ProgressBar({ current, total, theme = 'default' }: ProgressBarProps) {
+export default function ProgressBar({ current, total, theme = 'default', bare = false }: ProgressBarProps) {
   const percent = total > 0 ? Math.round((current / total) * 100) : 0
   const isHalloween = theme === 'halloween'
   const isMeme = theme === 'meme'
+
+  if (bare && !isMeme && !isHalloween) {
+    return (
+      <div className="relative h-2 rounded-full bg-[#ececf1]">
+        <div
+          className="h-full rounded-full bg-accent transition-[width] duration-300"
+          style={{ width: `${percent}%` }}
+        />
+        <span
+          aria-hidden
+          className="absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-white bg-accent"
+          style={{ left: `clamp(0px, calc(${percent}% - 7px), calc(100% - 14px))` }}
+        />
+      </div>
+    )
+  }
 
   if (isMeme) {
     return (

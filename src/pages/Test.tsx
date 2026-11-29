@@ -118,23 +118,47 @@ export default function Test() {
     setCurrentIndex((index) => index - 1)
   }
 
+  const handleHeaderBack = () => {
+    if (!showGenderStep && currentIndex > 0) {
+      handlePrev()
+      return
+    }
+    if (!showGenderStep && requiresGender) {
+      setGender(undefined)
+      return
+    }
+    navigate(`/tests/${test.id}`)
+  }
+
   const isHalloween = test.resultTemplate === 'halloween'
   const isMeme = test.resultTemplate === 'meme'
   const pageTheme = isHalloween ? 'halloween' : isMeme ? 'meme' : 'default'
 
+  const playChrome = pageTheme === 'default'
+
   return (
     <PageLayout
-      backTo={`/tests/${test.id}`}
+      backTo={playChrome ? undefined : `/tests/${test.id}`}
+      onBack={playChrome ? handleHeaderBack : undefined}
+      title={playChrome ? test.title : undefined}
+      trailing={playChrome && !showGenderStep ? `${progressCurrent} / ${progressTotal}` : undefined}
+      belowHeader={
+        playChrome ? (
+          <ProgressBar current={progressCurrent} total={progressTotal} bare />
+        ) : undefined
+      }
       backLabel="나가기"
       theme={pageTheme}
       hideFooter
     >
       <div className="flex flex-col gap-5">
-        <ProgressBar
-          current={progressCurrent}
-          total={progressTotal}
-          theme={pageTheme}
-        />
+        {playChrome ? null : (
+          <ProgressBar
+            current={progressCurrent}
+            total={progressTotal}
+            theme={pageTheme}
+          />
+        )}
 
         {showGenderStep ? (
           <GenderSelector
@@ -153,20 +177,20 @@ export default function Test() {
               questionNumber={progressCurrent}
             />
 
-            <button
-              type="button"
-              className={`${ui.btnGhost} ${
-                isHalloween
-                  ? 'w-full justify-center rounded-md border !border-[#70439a] !bg-[#211044] !text-[#d9c9ef] hover:!border-[#ff942f] hover:!text-white'
-                  : isMeme
-                    ? 'w-full justify-center !rounded-sm border !border-ink/40 !text-ink hover:!border-ink hover:!bg-white'
-                    : ''
-              }`}
-              onClick={handlePrev}
-              disabled={currentIndex === 0 && !requiresGender}
-            >
-              ← 이전 문제
-            </button>
+            {playChrome ? null : (
+              <button
+                type="button"
+                className={`${ui.btnGhost} ${
+                  isHalloween
+                    ? 'w-full justify-center rounded-md border !border-[#70439a] !bg-[#211044] !text-[#d9c9ef] hover:!border-[#ff942f] hover:!text-white'
+                    : 'w-full justify-center !rounded-sm border !border-ink/40 !text-ink hover:!border-ink hover:!bg-white'
+                }`}
+                onClick={handlePrev}
+                disabled={currentIndex === 0 && !requiresGender}
+              >
+                ← 이전 문제
+              </button>
+            )}
           </>
         )}
       </div>

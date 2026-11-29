@@ -43,6 +43,8 @@ export type Question = {
   question: string
   /** 시험지형 UI에서 크게 강조할 밈 이름/한 줄 */
   highlight?: string
+  /** 질문 위에 보여줄 이미지. CDN URL 또는 / 로 시작하는 경로 */
+  image?: string
   answers: Answer[]
 }
 

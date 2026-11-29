@@ -7,9 +7,22 @@ interface PageLayoutProps {
   children: ReactNode
   backTo?: string
   backLabel?: string
+  /** 시험 화면처럼 제목을 가운데 두고 오른쪽에 진행을 보여줄 때 */
+  title?: string
+  trailing?: ReactNode
+  onBack?: () => void
+  belowHeader?: ReactNode
   theme?: 'default' | 'halloween' | 'meme'
   /** 테스트 진행 화면처럼 집중이 필요한 곳에서 푸터를 숨긴다 */
   hideFooter?: boolean
+}
+
+function BackChevron() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15 6 9 12l6 6" />
+    </svg>
+  )
 }
 
 function InstagramIcon() {
@@ -34,6 +47,10 @@ export default function PageLayout({
   children,
   backTo,
   backLabel,
+  title,
+  trailing,
+  onBack,
+  belowHeader,
   theme = 'default',
   hideFooter = false,
 }: PageLayoutProps) {
@@ -44,7 +61,7 @@ export default function PageLayout({
     <div className={`min-h-svh ${isHalloween ? 'halloween-page' : isMeme ? 'meme-page' : ''}`}>
       <div className="mx-auto flex min-h-svh w-full max-w-[720px] flex-col">
       <header
-        className={`sticky top-0 z-10 flex h-14 items-center justify-between border-b px-5 ${
+        className={`sticky top-0 z-10 flex h-14 items-center border-b ${title ? 'px-2' : 'justify-between px-5'} ${
           isHalloween
             ? 'border-[#7346a8] bg-[#10082b]'
             : isMeme
@@ -52,7 +69,34 @@ export default function PageLayout({
               : 'border-ink/10 bg-cream'
         }`}
       >
-        {backTo ? (
+        {title ? (
+          <>
+            {onBack ? (
+              <button
+                type="button"
+                className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center ${isHalloween ? 'text-white' : 'text-ink'}`}
+                onClick={onBack}
+                aria-label={backLabel ?? '뒤로'}
+              >
+                <BackChevron />
+              </button>
+            ) : (
+              <Link
+                className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center ${isHalloween ? 'text-white' : 'text-ink'}`}
+                to={backTo ?? '/'}
+                aria-label={backLabel ?? '뒤로'}
+              >
+                <BackChevron />
+              </Link>
+            )}
+            <p className={`pointer-events-none absolute inset-x-16 truncate text-center text-[15px] font-semibold ${isHalloween ? 'text-white' : 'text-ink'}`}>
+              {title}
+            </p>
+            <span className={`relative z-10 ml-auto shrink-0 pr-2 text-sm font-semibold tabular-nums ${isHalloween ? 'text-[#ffb247]' : 'text-accent'}`}>
+              {trailing}
+            </span>
+          </>
+        ) : backTo ? (
           <Link
             className={`text-sm font-bold ${isHalloween ? 'text-white' : 'text-ink'}`}
             to={backTo}
@@ -77,7 +121,8 @@ export default function PageLayout({
           </>
         )}
       </header>
-      <main className="flex-1 px-5 pb-10 pt-5">{children}</main>
+      {belowHeader ? <div className="px-5 pt-4">{belowHeader}</div> : null}
+      <main className={`flex-1 px-5 pb-10 ${belowHeader ? 'pt-6' : 'pt-5'}`}>{children}</main>
       {hideFooter ? null : (
       <footer
         className={`mt-auto border-t px-5 pb-8 pt-5 ${

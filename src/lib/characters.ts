@@ -58,14 +58,6 @@ function withoutQuery(url: string): { path: string; suffix: string } {
   return { path: base.slice(0, query), suffix: base.slice(query) + (hash === -1 ? '' : url.slice(hash)) }
 }
 
-/** CDN PNG와 같은 경로의 WebP. 목록/상세 썸네일은 원본 PNG 대신 이 파일을 쓴다. */
-function cdnPngToWebp(url: string): string | null {
-  if (!url.startsWith(CDN_CHARACTER_BASE)) return null
-  const { path, suffix } = withoutQuery(url)
-  if (!path.endsWith('.png')) return null
-  return `${path.slice(0, -4)}.webp${suffix}`
-}
-
 function getCdnFolderName(cdnUrl: string): string | null {
   if (!cdnUrl.startsWith(CDN_CHARACTER_BASE)) return null
   const relativePath = cdnUrl.slice(CDN_CHARACTER_BASE.length)
@@ -73,26 +65,35 @@ function getCdnFolderName(cdnUrl: string): string | null {
   return folderName || null
 }
 
+/** 로컬에 같은 그림의 WebP가 있을 때만 그 경로를 돌려준다. */
+function knownLocalWebp(pathname: string): string | null {
+  if (!pathname.startsWith('/characters/') || !pathname.endsWith('.png')) return null
+  const relative = pathname.slice('/characters/'.length, -'.png'.length)
+  if (relative.startsWith('pixel/')) {
+    const id = relative.slice('pixel/'.length)
+    return LOCAL_OPTIMIZED_CHARACTERS.has(id) ? `${PIXEL_CHARACTER_DIR}/${id}.webp` : null
+  }
+  const folderName = relative.split('/')[0]
+  if (folderName && LOCAL_WEBP_FOLDERS.has(folderName)) {
+    return `${pathname.slice(0, -'.png'.length)}.webp`
+  }
+  return null
+}
+
 /**
- * 썸네일 캐릭터 값을 WebP 경로로 변환한다.
- * - CDN URL (cdn.simply-test.co.kr/characters/...) → 로컬에 WebP가 있는 폴더만 변환
- * - /characters/...png → /characters/...webp (로컬 경로는 그대로 변환)
- * - 그 외 절대 경로 → null
- * - pixel 캐릭터 id → 로컬에 있으면 WebP 경로, 없으면 null
+ * WebP를 쓸 수 있는 경우만 경로를 돌려준다. 올린 PNG는 WebP가 없으므로 null이다.
+ * - 이미 WebP면 그대로
+ * - CDN/로컬 PNG 중 로컬 WebP가 있는 폴더·픽셀 캐릭터만 변환
+ * - pixel 캐릭터 id는 로컬 WebP가 있을 때만
  */
 export function resolveCharacterWebp(value: string): string | null {
-  const cdnWebp = cdnPngToWebp(value)
-  if (cdnWebp) {
-    const folderName = getCdnFolderName(withoutQuery(value).path)
-    if (folderName && LOCAL_WEBP_FOLDERS.has(folderName)) {
-      return cdnWebp.replace(CDN_CHARACTER_BASE, '/characters/')
-    }
-    return cdnWebp
+  const { path } = withoutQuery(value)
+  if (path.endsWith('.webp')) return value
+  if (path.startsWith(CDN_CHARACTER_BASE)) {
+    return knownLocalWebp(path.replace(CDN_CHARACTER_BASE, '/characters/'))
   }
   if (/^https?:\/\//.test(value)) return null
-  if (value.startsWith('/characters/') && value.endsWith('.png')) {
-    return value.replace(/\.png$/, '.webp')
-  }
+  if (path.startsWith('/characters/')) return knownLocalWebp(path)
   if (value.startsWith('/')) return null
   return pixelCharacterWebpPath(value)
 }
