@@ -559,6 +559,25 @@ ${urls}
 `
 }
 
+function buildLlmsTxt(origin: string, siteName: string, routes: RouteOg[]) {
+  const urlFor = (routePath: string) => toCanonicalUrl(origin, routePath)
+  const oneLine = (value: string) => value.replace(/\s+/g, ' ').trim()
+  const siteRoutes = routes.filter((route) => route.indexable)
+  const testRoutes = siteRoutes.filter((route) => /^\/tests\/[^/]+$/.test(route.path))
+  const mainRoutes = siteRoutes.filter((route) => ['/', '/tests'].includes(route.path))
+
+  const mainLinks = mainRoutes
+    .map((route) => `- [${oneLine(route.title)}](${urlFor(route.path)}): ${oneLine(route.description)}`)
+    .join('\n')
+  const testLinks = testRoutes.length
+    ? testRoutes
+        .map((route) => `- [${oneLine(route.title)}](${urlFor(route.path)}): ${oneLine(route.description)}`)
+        .join('\n')
+    : `- [테스트 목록](${urlFor('/tests')}): 공개된 테스트와 각 테스트 안내를 확인할 수 있어요.`
+
+  return `# ${siteName}\n\n> ${oneLine(mainRoutes[0]?.description ?? siteName)}\n\n## Main pages\n\n${mainLinks}\n\n## Published tests\n\n${testLinks}\n`
+}
+
 function buildRobotsTxt(origin: string) {
   const lines = [
     'User-agent: *',
@@ -784,6 +803,7 @@ function injectOgMeta(siteUrl: string, og: SiteOgConfig, tests: TestRouteSource[
       }
 
       fs.writeFileSync(path.join(outDir, 'sitemap.xml'), buildSitemapXml(origin, routes))
+      fs.writeFileSync(path.join(outDir, 'llms.txt'), buildLlmsTxt(origin, og.siteName, routes))
       fs.writeFileSync(path.join(outDir, 'rss.xml'), buildRssXml(origin, tests))
       fs.writeFileSync(path.join(outDir, 'robots.txt'), buildRobotsTxt(origin))
       fs.writeFileSync(path.join(outDir, '404.html'), build404Html(origin, og))
