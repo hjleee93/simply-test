@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "seed:tests": "tsx scripts/seed-tests.ts",
     "upload:test": "tsx scripts/upload-test.ts",
-    "upload:instagram": "tsx scripts/upload-instagram.ts"
+    "upload:instagram": "tsx scripts/upload-instagram.ts",
+    "test:saju": "node --import tsx --test tests/saju.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
@@ -21,7 +22,9 @@
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.9.1",
     "tailwind-merge": "^3.6.0",
-    "tailwindcss": "^4.3.3"
+    "tailwindcss": "^4.3.3",
+    "lunar-javascript": "1.7.8",
+    "korean-lunar-calendar": "0.4.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

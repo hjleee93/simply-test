@@ -15,6 +15,7 @@ export type TestResultTemplate =
   | 'halloween'
   | 'meme'
   | 'sage'
+  | 'saju'
 
 /** pattern 채점 모드에서 결과 유형을 식별하는 id. 테스트마다 다른 유형 집합을 쓸 수 있다. */
 export type PatternId = string
@@ -48,7 +49,18 @@ export type Question = {
   answers: Answer[]
 }
 
+export type SajuCharacterData = {
+  index: number
+  pillar: string
+  mbti: string
+  /** 6열 x 10행 시안. 개별 이미지가 있으면 개별 이미지를 우선한다. */
+  atlasUrl: string
+  good: number[]
+  tension: number[]
+}
+
 export type TestResult = {
+  saju?: SajuCharacterData
   id: string
   min: number
   max: number

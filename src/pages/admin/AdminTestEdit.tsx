@@ -169,6 +169,10 @@ export default function AdminTestEdit() {
           setError('테스트를 찾지 못했어요.')
           return
         }
+        if (row.result_template === 'saju') {
+          navigate(`/admin/saju/${row.id}`, { replace: true })
+          return
+        }
         setInput({
           id: row.id,
           title: row.title,
@@ -199,7 +203,7 @@ export default function AdminTestEdit() {
     return () => {
       active = false
     }
-  }, [id, isNew])
+  }, [id, isNew, navigate])
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()

@@ -1,0 +1,81 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import type { BirthInput } from '../../lib/saju/engine.mjs'
+import { ui } from '../../lib/ui'
+
+const field = 'mt-1 min-w-0 w-full rounded-xl border border-ink/15 bg-white px-3 py-3 text-base'
+export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭터 만나기' }: {
+  onSubmit: (input: BirthInput) => void | Promise<void>; label?: string
+}) {
+  const [year, setYear] = useState('')
+  const [month, setMonth] = useState('')
+  const [day, setDay] = useState('')
+  const [calendar, setCalendar] = useState<BirthInput['calendar']>('solar')
+  const [leapMonth, setLeapMonth] = useState(false)
+  const [time, setTime] = useState('')
+  const [unknown, setUnknown] = useState(false)
+  const [gender, setGender] = useState<BirthInput['gender'] | ''>('')
+  const [dayBoundary, setDayBoundary] = useState<BirthInput['dayBoundary']>('midnight')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!gender) { setError('성별을 선택해주세요.'); return }
+    setBusy(true); setError('')
+    try {
+      await onSubmit({
+        date: [year, month.padStart(2, '0'), day.padStart(2, '0')].join('-'),
+        calendar, leapMonth: calendar === 'lunar' && leapMonth,
+        time: unknown ? null : time, gender, dayBoundary,
+      })
+    } catch (err) { setError(err instanceof Error ? err.message : '입력한 정보를 확인해주세요.') }
+    finally { setBusy(false) }
+  }
+
+  return (
+    <form onSubmit={submit} data-clarity-mask="true" className="clarity-mask space-y-5">
+      <fieldset>
+        <legend className="mb-2 text-sm font-bold">생년월일</legend>
+        <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-2">
+          <label className="text-xs text-muted">년<input required type="number" inputMode="numeric" autoComplete="off"
+            min={1900} max={2050} step={1} placeholder="1995" value={year} onChange={e => setYear(e.target.value)} className={field} /></label>
+          <label className="text-xs text-muted">월<input required type="number" inputMode="numeric" min={1} max={12} step={1}
+            placeholder="1" value={month} onChange={e => setMonth(e.target.value)} className={field} /></label>
+          <label className="text-xs text-muted">일<input required type="number" inputMode="numeric" min={1} max={31} step={1}
+            placeholder="1" value={day} onChange={e => setDay(e.target.value)} className={field} /></label>
+        </div>
+        <div className="mt-3 flex items-center gap-4 text-sm">
+          <label><input type="radio" name="calendar" checked={calendar === 'solar'} onChange={() => setCalendar('solar')} /> 양력</label>
+          <label><input type="radio" name="calendar" checked={calendar === 'lunar'} onChange={() => setCalendar('lunar')} /> 음력</label>
+          {calendar === 'lunar' ? <label><input type="checkbox" checked={leapMonth} onChange={e => setLeapMonth(e.target.checked)} /> 윤달</label> : null}
+        </div>
+      </fieldset>
+      <div>
+        <label className="text-sm font-bold">태어난 시간
+          <input type="time" required={!unknown} disabled={unknown} value={time}
+            onChange={e => setTime(e.target.value)} className={field} />
+        </label>
+        <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={unknown}
+          onChange={e => setUnknown(e.target.checked)} /> 시간을 몰라요</label>
+      </div>
+      <label className="block text-sm font-bold">성별
+        <select required value={gender} onChange={e => setGender(e.target.value as BirthInput['gender'] | '')} className={field}>
+          <option value="">선택해주세요</option><option value="female">여성</option><option value="male">남성</option>
+        </select>
+      </label>
+      <details className="rounded-xl bg-cream-dark/50 p-3 text-xs text-muted">
+        <summary className="cursor-pointer font-bold">계산 기준 보기</summary>
+        <p className="mt-2 leading-relaxed">현행 한국 표준시(UTC+9)를 기준으로 계산해요. 출생지의 진태양시·과거 서머타임은 보정하지 않아요. 성별은 전통 대운 진행 방향 표시에 반영하며 기본 캐릭터를 성별로 나누지 않아요.</p>
+        <label className="mt-3 block">일주가 바뀌는 시각
+          <select value={dayBoundary} onChange={e => setDayBoundary(e.target.value as BirthInput['dayBoundary'])} className={field}>
+            <option value="midnight">자정 00시 · 23시도 당일 기준</option><option value="zi">자시 시작 23시</option>
+          </select>
+        </label>
+      </details>
+      <p className="text-xs leading-relaxed text-muted">출생정보는 이 화면의 계산에만 사용하며 서버로 보내거나 저장하지 않아요.</p>
+      {error ? <p role="alert" className="text-sm font-bold text-accent">{error}</p> : null}
+      <button type="submit" disabled={busy} className={ui.btnPrimary}>{busy ? '캐릭터 찾는 중…' : label}</button>
+    </form>
+  )
+}

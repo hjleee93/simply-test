@@ -47,7 +47,10 @@ export default function AdminHome() {
           <h1 className={ui.pageTitle}>콘텐츠</h1>
           <p className={`${ui.pageDesc} mt-1`}>테스트 공개/수정</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link to="/admin/saju/saju-character-test" className="rounded-lg border-[3px] border-ink bg-lilac/40 px-4 py-2 text-sm font-bold">
+            사주 캐릭터 관리
+          </Link>
           <Link
             to="/admin/tests/new"
             className="rounded-lg border-[3px] border-ink bg-accent px-4 py-2 text-sm font-bold text-white"
@@ -74,7 +77,7 @@ export default function AdminHome() {
           return (
             <li key={test.id}>
               <Link
-                to={`/admin/tests/${test.id}`}
+                to={test.result_template === 'saju' ? `/admin/saju/${test.id}` : `/admin/tests/${test.id}`}
                 className="block rounded-xl border-[3px] border-ink bg-white p-4 transition-colors hover:bg-cream-dark"
               >
                 <div className="flex flex-wrap items-center gap-2">

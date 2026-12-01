@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import MemeResultCard from '../components/MemeResultCard'
 import PageLayout from '../components/PageLayout'
 import PageMeta from '../components/PageMeta'
@@ -45,7 +45,7 @@ export default function Result() {
   const [peerPercent, setPeerPercent] = useState<number | null>(null)
 
   useEffect(() => {
-    if (!test || !answers) return
+    if (!test || !answers || test.resultTemplate === 'saju') return
 
     const result = getResult(test, answers)
     const thresholdPercent = getThresholdPercent(test, answers)
@@ -75,6 +75,10 @@ export default function Result() {
       active = false
     }
   }, [answers, test])
+
+  if (test?.resultTemplate === 'saju') {
+    return <Navigate to={`/tests/${test.id}/play${location.search}`} replace />
+  }
 
   if (loading) {
     return (
