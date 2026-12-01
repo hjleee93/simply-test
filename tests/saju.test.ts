@@ -2,9 +2,57 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { calculateSaju, characterAffinity, decodeReading, encodeReading, findCharacterMatches, pillarForIndex, pillarIndex } from '../src/lib/saju/engine.mjs'
 import type { BirthInput } from '../src/lib/saju/engine.mjs'
+import { dailyFortune, elementInventory, koreanDateKey } from '../src/lib/saju/daily.mjs'
 import { createSajuResults, validateSajuResults } from '../src/lib/saju/catalog'
 
 const birth: BirthInput = { date: '1986-05-29', time: '12:30', gender: 'female', calendar: 'solar', leapMonth: false, dayBoundary: 'midnight' }
+
+test('element inventory handles absent and tied-low elements without changing their counts', () => {
+  const counts = [0, 3, 3, 0, 2]
+  const inventory = elementInventory(counts)
+  assert.deepEqual(inventory.filter(item => item.lowest).map(item => item.element), ['목', '금'])
+  assert.deepEqual(inventory.filter(item => item.empty).map(item => item.element), ['목', '금'])
+  assert.ok(inventory[0].items.includes('나무 책갈피'))
+  assert.deepEqual(inventory.map(item => item.count), counts)
+  assert.ok(elementInventory([1, 1, 1, 1, 2]).every(item => !item.empty))
+  for (const invalid of [[], [0, 0, 0, 0, 0], [-1, 3, 2, 2, 2], [1.5, 1.5, 1, 2, 2]]) assert.throws(() => elementInventory(invalid))
+})
+
+test('daily fortune changes at Korean midnight and remains stable throughout one Korean day', () => {
+  const reading = calculateSaju(birth)
+  const morning = new Date('2026-12-01T00:00:00Z')
+  const before = new Date('2026-12-01T14:59:59.999Z')
+  const after = new Date('2026-12-01T15:00:00Z')
+  assert.equal(koreanDateKey(before), '2026-12-01')
+  assert.equal(koreanDateKey(after), '2026-12-02')
+  assert.deepEqual(dailyFortune(reading, morning), dailyFortune(reading, before))
+  assert.notEqual(dailyFortune(reading, before).dayPillar, dailyFortune(reading, after).dayPillar)
+  assert.notEqual(dailyFortune(reading, before).mission, dailyFortune(reading, after).mission)
+  assert.equal(dailyFortune(reading, new Date('1986-05-29T03:30:00Z')).dayPillar, '癸酉')
+  assert.throws(() => koreanDateKey(new Date('invalid')))
+})
+
+test('all sixty daily cards work from shared non-birth data alone and preserve the original reading', () => {
+  const time = new Date('2026-12-01T05:00:00Z')
+  const titles = new Set<string>()
+  const cards = new Set<string>()
+  for (let index = 0; index < 60; index++) {
+    const reading = { ...calculateSaju(birth), characterIndex: index }
+    const original = structuredClone(reading)
+    const shared = decodeReading(encodeReading(reading))!
+    const fortune = dailyFortune(reading, time)
+    assert.deepEqual(fortune, dailyFortune(shared, time))
+    assert.deepEqual(reading, original)
+    assert.ok(fortune.title && fortune.message && fortune.work && fortune.relationship && fortune.mission && fortune.item)
+    assert.ok(!JSON.stringify(fortune).includes(birth.date))
+    titles.add(fortune.title)
+    cards.add(fortune.title + '|' + fortune.mission + '|' + fortune.item)
+  }
+  assert.equal(titles.size, 10)
+  assert.equal(cards.size, 60)
+  const unknown = calculateSaju({ ...birth, time: null })
+  assert.ok(dailyFortune(unknown, time).item)
+})
 
 test('known solar reference and Korean hour', () => {
   const reading = calculateSaju(birth)
