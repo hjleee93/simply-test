@@ -19,7 +19,7 @@ export default function TestRankRow({ test, rank }: TestRankRowProps) {
   return (
     <Link
       to={`/tests/${test.id}`}
-      className="flex items-center gap-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="press group flex items-center gap-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       <span
         className={cn(
@@ -39,12 +39,12 @@ export default function TestRankRow({ test, rank }: TestRankRowProps) {
             height={56}
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-110"
           />
         </picture>
       </span>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-1 text-[15px] font-bold text-ink">{test.title}</span>
+        <span className="line-clamp-1 text-[15px] font-bold text-ink transition-colors group-hover:text-accent">{test.title}</span>
         <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted">
           {isNewTest(test) ? (
             <span className="rounded bg-accent-soft px-1 text-[10px] font-black text-accent">NEW</span>

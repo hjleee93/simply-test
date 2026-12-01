@@ -32,10 +32,10 @@ export default function SpotlightCard({ test }: SpotlightCardProps) {
   return (
     <Link
       to={`/tests/${test.id}`}
-      className="group block overflow-hidden rounded-2xl border border-ink/10 bg-white outline-none transition-shadow hover:shadow-[0_6px_24px_rgb(31_21_53/8%)] focus-visible:ring-2 focus-visible:ring-accent"
+      className="press group block overflow-hidden rounded-2xl border border-ink/10 bg-white outline-none transition-shadow hover:shadow-[0_6px_24px_rgb(31_21_53/8%)] focus-visible:ring-2 focus-visible:ring-accent"
     >
       <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-accent-soft/40">
-        <picture className="h-full w-full">
+        <picture className="hero-float h-full w-full">
           {webpSrc ? <source srcSet={webpSrc} type="image/webp" /> : null}
           <img
             src={resolveCharacterImage(thumbnailChar)}

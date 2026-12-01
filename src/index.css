@@ -125,6 +125,45 @@
     opacity: 0.92;
   }
 
+  /* 스크롤로 들어올 때 살짝 떠오르기 — Reveal 컴포넌트가 is-visible을 붙인다 */
+  .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  .reveal.is-visible {
+    animation: reveal-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms) both;
+  }
+
+  /* 탭을 바꿀 때 목록이 부드럽게 바뀌도록 */
+  .tab-swap {
+    animation: tab-swap 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  /* 카드 누를 때 살짝 눌리는 느낌 */
+  .press {
+    transition: transform 0.15s ease-out;
+  }
+
+  .press:active {
+    transform: scale(0.97);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal,
+    .reveal.is-visible {
+      opacity: 1;
+      transform: none;
+      animation: none;
+    }
+
+    .tab-swap,
+    .press:active {
+      animation: none;
+      transform: none;
+    }
+  }
+
   .wiggle-hover:hover {
     animation: wiggle 0.35s steps(2, end);
   }
@@ -140,6 +179,28 @@
   }
   75% {
     transform: rotate(3deg);
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tab-swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

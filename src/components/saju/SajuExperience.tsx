@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { TestDefinition, TestResult } from '../../types/test'
+import { trackTestComplete } from '../../lib/analytics'
 import { calculateSaju, characterAffinity, decodeReading, encodeReading } from '../../lib/saju/engine.mjs'
 import type { BirthInput, ReadingCard, SajuReading } from '../../lib/saju/engine.mjs'
 import { ELEMENT_COLORS } from '../../lib/saju/catalog'
@@ -19,6 +20,8 @@ import { equipmentFor, readPlayState, writePlayState } from '../../lib/saju/play
 import type { SajuPlayState } from '../../lib/saju/play.mjs'
 import { lifeContextStory } from '../../lib/saju/life-context.mjs'
 import type { LifeContext } from '../../lib/saju/life-context.mjs'
+import { saveTestResult } from '../../lib/supabase'
+import { getVisitorId } from '../../lib/visitorId'
 
 function savedPlay(reading: ReadingCard | null, preview: boolean): SajuPlayState {
   try { if (reading && !preview) return readPlayState(window.localStorage, reading) } catch { /* 기기 저장을 허용하지 않아도 테스트는 진행한다. */ }
@@ -39,9 +42,20 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
 
   function submit(input: BirthInput, currentContext?: LifeContext) {
     const next = calculateSaju(input)
-    if (!test.results.some(result => result.saju?.index === next.characterIndex)) throw new Error('이 일주의 캐릭터가 아직 등록되지 않았어요.')
+    const matched = test.results.find(result => result.saju?.index === next.characterIndex)
+    if (!matched) throw new Error('이 일주의 캐릭터가 아직 등록되지 않았어요.')
     setReading(next); setPlay(savedPlay(next, preview)); setPlayNotice(''); setFriend(null); setCompareOpen(false); setLifeContext(currentContext)
-    if (!preview) setParams(encodeReading(next), { replace: true })
+    if (!preview) {
+      setParams(encodeReading(next), { replace: true })
+      // 생년월일시·성별·생활 상황은 저장하지 않고, 나온 캐릭터만 남긴다.
+      trackTestComplete(test.id, matched.id)
+      void saveTestResult({
+        visitorId: getVisitorId(),
+        testSlug: test.id,
+        resultId: matched.id,
+        score: 0,
+      })
+    }
   }
 
   function reset() {

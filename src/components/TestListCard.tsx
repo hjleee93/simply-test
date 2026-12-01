@@ -33,7 +33,7 @@ export default function TestListCard({
   return (
     <Link
       to={`/tests/${test.id}`}
-      className="flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="press group flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       <span
         className={`relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-md ${
@@ -50,7 +50,7 @@ export default function TestListCard({
             loading={priority ? 'eager' : 'lazy'}
             decoding="async"
             fetchPriority={priority ? 'high' : 'low'}
-            className={`h-full w-full ${isHalloween ? 'object-cover' : 'object-contain'}`}
+            className={`h-full w-full transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-[1.04] ${isHalloween ? 'object-cover' : 'object-contain'}`}
           />
         </picture>
         {isNew ? (

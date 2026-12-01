@@ -15,6 +15,8 @@ interface PageLayoutProps {
   theme?: 'default' | 'halloween' | 'meme'
   /** 테스트 진행 화면처럼 집중이 필요한 곳에서 푸터를 숨긴다 */
   hideFooter?: boolean
+  /** 로고 줄 아래, 스크롤에도 남는 탭 */
+  tabs?: ReactNode
 }
 
 function BackChevron() {
@@ -53,6 +55,7 @@ export default function PageLayout({
   belowHeader,
   theme = 'default',
   hideFooter = false,
+  tabs,
 }: PageLayoutProps) {
   const isHalloween = theme === 'halloween'
   const isMeme = theme === 'meme'
@@ -61,7 +64,7 @@ export default function PageLayout({
     <div className={`min-h-svh ${isHalloween ? 'halloween-page' : isMeme ? 'meme-page' : ''}`}>
       <div className="mx-auto flex min-h-svh w-full max-w-[720px] flex-col">
       <header
-        className={`sticky top-0 z-10 flex h-14 items-center border-b ${title ? 'px-2' : 'justify-between px-5'} ${
+        className={`sticky top-0 z-10 border-b ${
           isHalloween
             ? 'border-[#7346a8] bg-[#10082b]'
             : isMeme
@@ -69,6 +72,7 @@ export default function PageLayout({
               : 'border-ink/10 bg-cream'
         }`}
       >
+      <div className={`flex h-14 items-center ${title ? 'px-2' : 'justify-between px-5'}`}>
         {title ? (
           <>
             {onBack ? (
@@ -120,6 +124,8 @@ export default function PageLayout({
             </Link>
           </>
         )}
+      </div>
+      {tabs ? <div className="-mt-2 px-5">{tabs}</div> : null}
       </header>
       {belowHeader ? <div className="px-5 pt-4">{belowHeader}</div> : null}
       <main className={`flex-1 px-5 pb-10 ${belowHeader ? 'pt-6' : 'pt-5'}`}>{children}</main>

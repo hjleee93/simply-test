@@ -56,12 +56,13 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
       </fieldset>
       <aside role="note" aria-label="출생정보 보호 안내" className="rounded-xl border border-ink/10 bg-[#edf4e8] p-3">
         <p className="text-sm font-bold">생년월일·태어난 시간·성별은 저장하지 않아요.</p>
-        <p className="mt-1 text-xs leading-relaxed text-muted">사주 계산은 내 기기에서 진행돼요. 입력한 출생정보를 서버로 전송하거나 보관하지 않아요.</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">사주 계산은 내 기기에서 진행돼요. 입력한 출생정보는 서버로 보내지 않고, 나온 캐릭터만 기록해요.</p>
       </aside>
-      <div>
-        <label className="text-sm font-bold">태어난 시간
+      <div className="min-w-0 max-w-full overflow-x-hidden">
+        <label className="block w-full min-w-0 max-w-full text-sm font-bold">태어난 시간
           <input type="time" required={!unknown} disabled={unknown} value={time}
-            onChange={e => setTime(e.target.value)} className={field} />
+            onChange={e => setTime(e.target.value)}
+            className={`${field} block max-w-full appearance-none [&::-webkit-date-and-time-value]:text-left`} />
         </label>
         <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={unknown}
           onChange={e => setUnknown(e.target.checked)} /> 시간을 몰라요</label>
