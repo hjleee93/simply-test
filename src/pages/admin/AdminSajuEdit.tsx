@@ -178,11 +178,11 @@ export default function AdminSajuEdit() {
             onChange={e => updateSelected({ saju: { ...selected.saju!, mbti: e.target.value.toUpperCase() } })} /></label>
           <p className="text-xs text-muted">MBTI는 창작 캐릭터 성격의 비유이며 실제 검사 결과가 아니에요.</p>
           <label className="block text-sm">상성 좋은 캐릭터 번호 · 쉼표로 구분<input className={field}
-            value={selected.saju.good.map(index => index + 1).join(',')}
-            onChange={e => updateSelected({ saju: { ...selected.saju!, good: e.target.value.split(',').map(value => Number(value.trim()) - 1) } })} /></label>
+            key={selected.id + '-good'} defaultValue={selected.saju.good.map(index => index + 1).join(',')}
+            onBlur={e => updateSelected({ saju: { ...selected.saju!, good: e.target.value.split(',').map(value => value.trim()).filter(Boolean).map(value => Number(value) - 1) } })} /></label>
           <label className="block text-sm">티격태격 캐릭터 번호 · 쉼표로 구분<input className={field}
-            value={selected.saju.tension.map(index => index + 1).join(',')}
-            onChange={e => updateSelected({ saju: { ...selected.saju!, tension: e.target.value.split(',').map(value => Number(value.trim()) - 1) } })} /></label>
+            key={selected.id + '-tension'} defaultValue={selected.saju.tension.map(index => index + 1).join(',')}
+            onBlur={e => updateSelected({ saju: { ...selected.saju!, tension: e.target.value.split(',').map(value => value.trim()).filter(Boolean).map(value => Number(value) - 1) } })} /></label>
           <AdminImageUpload label="개별 캐릭터 이미지" kind="thumbnail" testId={id} compact
             value={selected.characterImage ?? ''} onChange={url => updateSelected({ characterImage: url })} />
         </section> : null}
