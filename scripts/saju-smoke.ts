@@ -39,6 +39,10 @@ try {
       outgoingRequests.push(route.request().url() + '\n' + (route.request().postData() ?? ''))
       const url = new URL(route.request().url())
       if (url.pathname === '/rest/v1/tests') return route.fulfill({ json: [row, ...recommendationRows] })
+      if (url.origin === base && url.pathname === '/api/media' && url.searchParams.get('url') === SAJU_ATLAS_URL) {
+        const response = await route.fetch({ url: SAJU_ATLAS_URL })
+        return route.fulfill({ response })
+      }
       if (url.href === SAJU_ATLAS_URL) return route.continue()
       if (url.origin !== base) return route.abort()
       return route.continue()
@@ -105,6 +109,7 @@ try {
     await download.saveAs(savedCard)
     const png = await readFile(savedCard)
     assert.ok(png.length > 2000 && png.subarray(1, 4).toString() === 'PNG', 'equipped result image exports a real PNG')
+    assert.ok(outgoingRequests.some(value => value.includes('/api/media?url=')), 'PNG export retrieves character art through the production image proxy path')
     const recommendations = page.getByRole('region', { name: '나와 어울리는 심리테스트', exact: true })
     await recommendations.getByRole('button', { name: '✨ 캐릭터 추천', exact: true }).click()
     assert.equal(await recommendations.getByRole('link').count(), 3)
