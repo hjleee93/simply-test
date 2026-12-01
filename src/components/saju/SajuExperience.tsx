@@ -7,19 +7,29 @@ import { ELEMENT_COLORS } from '../../lib/saju/catalog'
 import { basicInterpretation, contextualInterpretation, compareChartContext, CLASSICAL_SOURCES } from '../../lib/saju/interpretation.mjs'
 import { ui } from '../../lib/ui'
 import ResultShareActions from '../ResultShareActions'
-import SajuAvatar from './SajuAvatar'
+import SajuCharacterStage from './SajuCharacterStage'
 import SajuBirthForm from './SajuBirthForm'
 import SajuMbti from './SajuMbti'
 import SajuReadingGuide from './SajuReadingGuide'
 import SajuElements from './SajuElements'
 import SajuDaily from './SajuDaily'
 import SajuFriends, { SajuFriendCard } from './SajuFriends'
+import SajuRecommendations from './SajuRecommendations'
+import { equipmentFor, readPlayState, writePlayState } from '../../lib/saju/play.mjs'
+import type { SajuPlayState } from '../../lib/saju/play.mjs'
 import { lifeContextStory } from '../../lib/saju/life-context.mjs'
 import type { LifeContext } from '../../lib/saju/life-context.mjs'
+
+function savedPlay(reading: ReadingCard | null, preview: boolean): SajuPlayState {
+  try { if (reading && !preview) return readPlayState(window.localStorage, reading) } catch { /* 기기 저장을 허용하지 않아도 테스트는 진행한다. */ }
+  return { equipment: null, completedDay: null }
+}
 
 export default function SajuExperience({ test, preview = false }: { test: TestDefinition; preview?: boolean }) {
   const [params, setParams] = useSearchParams()
   const [reading, setReading] = useState<ReadingCard | SajuReading | null>(() => preview ? null : decodeReading(params.toString()))
+  const [play, setPlay] = useState<SajuPlayState>(() => savedPlay(reading, preview))
+  const [playNotice, setPlayNotice] = useState('')
   const [compareOpen, setCompareOpen] = useState(false)
   const [friend, setFriend] = useState<SajuReading | null>(null)
   const [lifeContext, setLifeContext] = useState<LifeContext>()
@@ -30,12 +40,12 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
   function submit(input: BirthInput, currentContext?: LifeContext) {
     const next = calculateSaju(input)
     if (!test.results.some(result => result.saju?.index === next.characterIndex)) throw new Error('이 일주의 캐릭터가 아직 등록되지 않았어요.')
-    setReading(next); setFriend(null); setCompareOpen(false); setLifeContext(currentContext)
+    setReading(next); setPlay(savedPlay(next, preview)); setPlayNotice(''); setFriend(null); setCompareOpen(false); setLifeContext(currentContext)
     if (!preview) setParams(encodeReading(next), { replace: true })
   }
 
   function reset() {
-    setReading(null); setFriend(null); setCompareOpen(false); setLifeContext(undefined)
+    setReading(null); setPlay(savedPlay(null, preview)); setPlayNotice(''); setFriend(null); setCompareOpen(false); setLifeContext(undefined)
     if (!preview) setParams({}, { replace: true })
   }
 
@@ -50,9 +60,10 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
   </div>
 
   const dominant = reading.dominant
+  const equipment = equipmentFor(play.equipment)
   const basic = basicInterpretation(reading.characterIndex)
   const modifier = basic.tag
-  const background = dominant === null ? '#f4ede3' : ELEMENT_COLORS[dominant]
+  const background = equipment ? ELEMENT_COLORS[equipment.elementIndex] : dominant === null ? '#f4ede3' : ELEMENT_COLORS[dominant]
   const full = 'pillars' in reading ? reading : null
   const context = full ? contextualInterpretation(full) : null
   const lifeStory = context ? lifeContextStory(lifeContext, context) : null
@@ -67,12 +78,21 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
   const affinity = friend ? characterAffinity(reading.characterIndex, friend.characterIndex) : null
   const comparison = full && friend ? compareChartContext(full, friend) : null
 
+  function updatePlay(next: SajuPlayState) {
+    setPlay(next)
+    if (preview || !reading) return
+    try {
+      if (writePlayState(window.localStorage, reading, next)) { setPlayNotice(''); return }
+    } catch { /* 기기 저장이 차단된 경우에는 현재 화면에서만 반영한다. */ }
+    setPlayNotice('지금은 이 창에서만 반영돼요. 다시 열면 꾸미기와 완료 표시가 초기화될 수 있어요.')
+  }
+
   return <div data-clarity-mask="true" className="clarity-mask mx-auto max-w-[480px] space-y-6">
-    <div ref={shareRef} className="rounded-3xl border border-ink/10 p-5 text-center" style={{ backgroundColor: background }}>
+    <div ref={shareRef} role="region" aria-label="나의 사주 캐릭터 카드" data-equipped-item={equipment?.item ?? ''} className="rounded-3xl border border-ink/10 p-5 text-center transition-colors duration-300 motion-reduce:transition-none" style={{ backgroundColor: background }}>
       <p className="text-xs font-bold text-muted">내 사주를 캐릭터로 풀이하면?</p>
       <p className="mt-4 text-sm font-bold">{modifier}</p>
       <h1 className="mt-1 text-2xl font-bold">{character.title}</h1>
-      <div className="my-4"><SajuAvatar key={character.id} character={character} /></div>
+      <div className="my-4"><SajuCharacterStage character={character} equipment={equipment} /></div>
       <span className="inline-block rounded-full bg-white/80 px-3 py-1 text-xs font-bold">{character.keyword}</span>
       <p className="mx-auto mt-4 max-w-[300px] text-base font-bold leading-relaxed">{character.oneLiner || basic.oneLiner}</p>
       <p className="mt-5 text-xs font-bold text-muted">심플리테스트 · Simply Test</p>
@@ -81,8 +101,16 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
     {!preview ? <ResultShareActions shareRef={shareRef} thresholdPercent={0} resultTitle={character.title}
       shareText={modifier + ' ' + character.title + ' · ' + character.keyword} shareTitle={test.title} testId={test.id} resultId={character.id} /> : null}
 
-    <SajuDaily key={'daily-' + character.id + reading.counts.join('.')} reading={reading} preview={preview} />
-    <SajuElements key={'elements-' + character.id + reading.counts.join('.')} reading={reading} />
+    <nav aria-label="결과 페이지 바로가기" className="flex flex-wrap justify-center gap-2 text-xs font-bold">
+      <a className="rounded-full border border-ink/15 bg-white px-3 py-2" href="#saju-daily">✨ 오늘의 미션</a>
+      <a className="rounded-full border border-ink/15 bg-white px-3 py-2" href="#saju-elements">🎒 아이템 꾸미기</a>
+      {!preview ? <a className="rounded-full border border-ink/15 bg-white px-3 py-2" href="#saju-recommendations">💌 다음 테스트</a> : null}
+    </nav>
+    {playNotice ? <p role="status" className="text-xs leading-relaxed text-muted">{playNotice}</p> : null}
+    <SajuDaily key={'daily-' + character.id + reading.counts.join('.')} reading={reading} character={character} preview={preview}
+      completedDay={play.completedDay} onComplete={completedDay => updatePlay({ ...play, completedDay })} />
+    <SajuElements key={'elements-' + character.id + reading.counts.join('.')} reading={reading} character={character} equipment={equipment}
+      onEquip={selection => updatePlay({ ...play, equipment: selection })} />
 
     <section className={ui.sticker}>
       <h2 className="mb-2 font-bold">이 캐릭터가 나온 이유</h2>
@@ -204,6 +232,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
         </div> : null}
       </div> : null}
     </section>
+    {!preview ? <SajuRecommendations key={'recommendations-' + character.id + (lifeContext?.focus ?? '')} excludeId={test.id} characterIndex={reading.characterIndex} focus={lifeContext?.focus} /> : null}
     <p className="text-center text-xs leading-relaxed text-muted">전통 명리 요소를 활용한 재미용 캐릭터 콘텐츠예요.<br />계산과 창작 해석을 구분하며 미래의 사건을 예측하지 않아요.</p>
     <button type="button" onClick={reset} className={ui.btnSecondary}>다른 생년월일로 다시 보기</button>
   </div>
