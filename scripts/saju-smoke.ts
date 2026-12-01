@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { mkdir } from 'node:fs/promises'
+const { chromium } = await import(process.env.SAJU_PLAYWRIGHT_MODULE || 'playwright')
+import { createSajuResults, SAJU_ATLAS_URL, SAJU_DESCRIPTION, SAJU_TEST_ID, SAJU_TITLE } from '../src/lib/saju/catalog'
+
+const base = 'http://127.0.0.1:4173'
+const results = createSajuResults()
+const row = {
+  id: SAJU_TEST_ID, title: SAJU_TITLE, description: SAJU_DESCRIPTION, category: 'self',
+  character: 'adapted', scoring_mode: 'pattern', result_template: 'saju', requires_gender: true,
+  result_label: '사주 캐릭터', min_score_per_answer: null, questions: [], results,
+  publish_at: '2020-01-01T00:00:00Z', og_image: null, og_image_width: null, og_image_height: null,
+}
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4173'], { stdio: 'pipe' })
+let output = ''
+server.stdout.on('data', data => { output += data.toString() })
+server.stderr.on('data', data => { output += data.toString() })
+const browser = await chromium.launch()
+try {
+  let ready = false
+  for (let attempt = 0; attempt < 100; attempt++) {
+    try { if ((await fetch(base)).ok) { ready = true; break } } catch { /* wait for server */ }
+    await new Promise(resolve => setTimeout(resolve, 100))
+  }
+  assert.ok(ready, output)
+  await mkdir('test-results', { recursive: true })
+  for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+    const context = await browser.newContext({ viewport })
+    await context.route('**/*', async route => {
+      const url = new URL(route.request().url())
+      if (url.pathname === '/rest/v1/tests') return route.fulfill({ json: [row] })
+      if (url.href === SAJU_ATLAS_URL) return route.continue()
+      if (url.origin !== base) return route.abort()
+      return route.continue()
+    })
+    const page = await context.newPage()
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(base + '/tests/' + SAJU_TEST_ID + '/play')
+    await page.getByLabel('년', { exact: true }).fill('1986')
+    await page.getByLabel('월', { exact: true }).fill('5')
+    await page.getByLabel('일', { exact: true }).fill('29')
+    await page.getByLabel('태어난 시간', { exact: true }).fill('12:30')
+    await page.getByLabel('성별', { exact: true }).selectOption('female')
+    await page.getByRole('button', { name: '나의 사주 캐릭터 만나기', exact: true }).click()
+    await page.getByRole('heading', { name: '빗방울 시인 닭', exact: true }).waitFor()
+    await page.waitForFunction(() => [...document.images].every(image => image.complete && image.naturalWidth > 0))
+    const atlas = await page.getByRole('img', { name: '빗방울 시인 닭', exact: true }).locator('img').evaluate((image: HTMLImageElement) => ({
+      src: image.currentSrc, width: image.naturalWidth, height: image.naturalHeight, region: image.parentElement?.getAttribute('data-atlas-region'),
+    }))
+    assert.deepEqual(atlas, { src: SAJU_ATLAS_URL, width: 1024, height: 1536, region: '500 178 157 163' })
+    await page.getByText('어떤 근거로 풀이했나요?', { exact: true }).click()
+    await page.getByRole('link', { name: '연해자평 · 論日為主', exact: true }).waitFor()
+    assert.ok(await page.getByText('같은 일주에도 더해지는 나만의 맥락', { exact: true }).isVisible())
+    await page.getByRole('heading', { name: '원국으로 더해지는 나의 성향', exact: true }).waitFor()
+    await page.getByRole('heading', { name: '나를 편하게 만드는 보완점', exact: true }).waitFor()
+    let query = new URL(page.url()).searchParams
+    assert.equal(query.get('c'), '9')
+    assert.equal(query.get('k'), '1')
+    assert.equal(query.get('e'), '1.3.1.1.2')
+    assert.deepEqual([...query.keys()].sort(), ['c', 'e', 'k', 'v'])
+    assert.ok(await page.getByText('MBTI로 비유하면?', { exact: true }).isVisible())
+    assert.ok(await page.getByText('💕 호흡을 맞춰보는 친구 · 육합', { exact: true }).isVisible())
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'horizontal overflow')
+    await page.screenshot({ path: 'test-results/saju-' + viewport.width + '.png', fullPage: true })
+
+    await page.reload()
+    await page.getByRole('heading', { name: '빗방울 시인 닭', exact: true }).waitFor()
+    assert.ok(await page.getByText('공유 카드에는 출생정보와 사주 원국을 담지 않아요.', { exact: false }).isVisible())
+
+    await page.getByRole('button', { name: '친구의 사주 캐릭터와 비교하기', exact: true }).click()
+    const form = page.locator('form')
+    await form.getByLabel('년', { exact: true }).fill('1995')
+    await form.getByLabel('월', { exact: true }).fill('1')
+    await form.getByLabel('일', { exact: true }).fill('1')
+    await form.getByLabel('태어난 시간', { exact: true }).fill('06:00')
+    await form.getByLabel('성별', { exact: true }).selectOption('male')
+    await form.getByRole('button', { name: '친구 캐릭터와 상성 보기', exact: true }).click()
+    await page.getByText('두 사람의 일주 관계를 활용한 캐릭터 비교이며 종합 사주 궁합 판정은 아니에요.', { exact: true }).waitFor()
+
+    await page.getByRole('button', { name: '다른 생년월일로 다시 보기', exact: true }).click()
+    await page.getByLabel('년', { exact: true }).fill('1986')
+    await page.getByLabel('월', { exact: true }).fill('5')
+    await page.getByLabel('일', { exact: true }).fill('29')
+    await page.getByLabel('시간을 몰라요', { exact: true }).check()
+    await page.getByLabel('성별', { exact: true }).selectOption('female')
+    await page.getByRole('button', { name: '나의 사주 캐릭터 만나기', exact: true }).click()
+    await page.getByRole('heading', { name: '빗방울 시인 닭', exact: true }).waitFor()
+    query = new URL(page.url()).searchParams
+    assert.equal(query.get('k'), '0')
+    assert.equal(query.get('e')!.split('.').map(Number).reduce((a, b) => a + b, 0), 6)
+    assert.deepEqual(errors, [], 'browser runtime errors')
+    await context.close()
+    console.log('Saju UI passed at ' + viewport.width + 'px: input, result, sharing, friend comparison, unknown time.')
+  }
+  const guest = await browser.newContext()
+  const guestPage = await guest.newPage()
+  await guestPage.goto(base + '/admin/saju/' + SAJU_TEST_ID + '/preview')
+  await guestPage.getByText('페이지를 찾을 수 없어요.', { exact: true }).waitFor()
+  assert.equal(await guestPage.getByRole('heading', { name: SAJU_TITLE, exact: true }).count(), 0)
+  await guest.close()
+} finally {
+  await browser.close()
+  server.kill('SIGTERM')
+}

@@ -26,7 +26,7 @@ export default function TestListCard({
   const thumbnailChar = test.thumbnailCharacter ?? 'adapted'
   const webpSrc = resolveCharacterWebp(thumbnailChar)
   const questionCount = getPlayQuestionCount(test.id, test.questions.length)
-  const categoryLabel = isMeme ? '올해 밈' : isHalloween ? '할로윈' : category.label
+  const categoryLabel = test.resultTemplate === 'saju' ? '사주 캐릭터' : isMeme ? '올해 밈' : isHalloween ? '할로윈' : category.label
   const views = displayViewCount(test)
   const isNew = showNewBadge && isNewTest(test)
 
