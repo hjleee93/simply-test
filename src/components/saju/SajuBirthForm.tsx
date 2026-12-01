@@ -71,17 +71,17 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
         <legend className="px-1 text-sm font-bold">지금의 나를 알려주세요 · 선택</legend>
         <p className="text-xs leading-relaxed text-muted">답하지 않아도 결과를 볼 수 있어요. 기본 캐릭터와 사주 글자는 그대로 두고, 지금 생활에 맞는 설명을 더해요.</p>
         <label className="block text-sm font-bold">현재 주로 하는 일
-          <select className={field} value={lifeContext.activity} onChange={e => setLifeContext({ ...lifeContext, activity: e.target.value })}>
+          <select aria-label="현재 주로 하는 일" className={field} value={lifeContext.activity} onChange={e => setLifeContext({ ...lifeContext, activity: e.target.value })}>
             <option value="">선택 안 함</option>{ACTIVITY_OPTIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
           </select>
         </label>
         <label className="block text-sm font-bold">현재 관계 상황
-          <select className={field} value={lifeContext.relationship} onChange={e => setLifeContext({ ...lifeContext, relationship: e.target.value })}>
+          <select aria-label="현재 관계 상황" className={field} value={lifeContext.relationship} onChange={e => setLifeContext({ ...lifeContext, relationship: e.target.value })}>
             <option value="">선택 안 함</option>{RELATIONSHIP_OPTIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
           </select>
         </label>
         <label className="block text-sm font-bold">가장 궁금한 이야기
-          <select className={field} value={lifeContext.focus} onChange={e => setLifeContext({ ...lifeContext, focus: e.target.value })}>
+          <select aria-label="가장 궁금한 이야기" className={field} value={lifeContext.focus} onChange={e => setLifeContext({ ...lifeContext, focus: e.target.value })}>
             <option value="">선택 안 함</option>{FOCUS_OPTIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
           </select>
         </label>
