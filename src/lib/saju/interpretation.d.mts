@@ -16,6 +16,10 @@ export type BasicInterpretation = {
 }
 export function basicInterpretation(index: number): BasicInterpretation
 export type ContextualInterpretation = BasicInterpretation & {
+  facets: { title: string; observed: string; role: TenGod; trait: string; strength: string; caution: string; advice: string }[];
+  relations: ChartRelation[];
+  complements: { title: string; observed: string; caution: string; advice: string }[];
+  relationshipStory: { observed: string; trait: string; advice: string };
   visible: { position: string; stem: string; role: TenGod }[];
   branches: { position: string; branch: string; stems: HiddenStem[] }[];
   month: { branch: string; name: string; context: string; principalRole: TenGod; adaptation: string };
@@ -23,3 +27,7 @@ export type ContextualInterpretation = BasicInterpretation & {
   evidence: { rule: string; observed: string; source: string }[];
 }
 export function contextualInterpretation(reading: SajuReading): ContextualInterpretation
+export type ChartRelation = { leftPosition: string; rightPosition: string; leftBranch: string; rightBranch: string; kind: 'harmony' | 'tension' }
+export function compareChartContext(left: SajuReading, right: SajuReading): {
+  observations: ChartRelation[]; leftRole: TenGod; rightRole: TenGod; story: string; advice: string; partial: boolean;
+}

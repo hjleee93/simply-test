@@ -24,6 +24,7 @@ export function dominantElement(counts: number[]): number | null;
 export function calculateSaju(input: BirthInput): SajuReading;
 export type Affinity = { kind: 'harmony' | 'tension' | 'support' | 'different'; reason: string };
 export function characterAffinity(leftIndex: number, rightIndex: number): Affinity;
+export function branchRelation(left: string, right: string): 'harmony' | 'tension' | null;
 export function findCharacterMatches(index: number): { good: number[]; tension: number[] };
 export function encodeReading(reading: ReadingCard): string;
 export function decodeReading(search: string): (ReadingCard & { shared: true }) | null;

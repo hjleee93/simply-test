@@ -62,6 +62,7 @@ export default function AdminSajuEdit() {
     [result.title, result.keyword, result.saju?.pillar, result.id].join(' ').includes(query.trim())), [results, query])
   const selectedProfile = basicInterpretation(selectedIndex)
   const readyCount = results.filter(result => result.characterImage?.trim() || result.saju?.atlasUrl?.trim()).length
+  const individualCount = results.filter(result => result.characterImage?.trim()).length
   const test: TestDefinition = { id, title, description, category: 'self', resultTemplate: 'saju', scoringMode: 'pattern', questions: [], results }
 
   function updateSelected(patch: Partial<TestResult>) {
@@ -140,9 +141,10 @@ export default function AdminSajuEdit() {
     <PageMeta title="사주 캐릭터 관리" noindex />
     <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div><Link to="/admin" className="text-sm text-muted">← 콘텐츠 목록</Link><h1 className={ui.pageTitle}>사주 캐릭터 관리</h1>
-        <p className="mt-1 text-xs text-muted">{id} · 이미지 {readyCount}/60종 등록</p></div>
+        <p className="mt-1 text-xs text-muted">{id} · 이미지 {readyCount}/60종 연결 · 개별 파일 {individualCount}/60개</p></div>
       <div className="flex gap-2"><button type="button" className={ui.btnSecondary} onClick={() => setPreview(value => !value)}>
         {preview ? '편집으로 돌아가기' : '입력·결과 미리보기'}</button>
+        <Link className={ui.btnSecondary} to={'/admin/saju/' + id + '/preview'}>저장된 초안 미리보기</Link>
         <button type="button" disabled={busy || loadFailed} className={ui.btnPrimary} onClick={save}>{busy ? '처리 중…' : '저장'}</button></div>
     </header>
     {error ? <p role="alert" className="mb-4 text-sm font-bold text-accent">{error}</p> : null}

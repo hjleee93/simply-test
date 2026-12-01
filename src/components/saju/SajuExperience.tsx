@@ -4,7 +4,7 @@ import type { TestDefinition, TestResult } from '../../types/test'
 import { calculateSaju, characterAffinity, decodeReading, ELEMENTS, encodeReading, pillarName } from '../../lib/saju/engine.mjs'
 import type { BirthInput, ReadingCard, SajuReading } from '../../lib/saju/engine.mjs'
 import { ELEMENT_COLORS } from '../../lib/saju/catalog'
-import { basicInterpretation, contextualInterpretation, CLASSICAL_SOURCES } from '../../lib/saju/interpretation.mjs'
+import { basicInterpretation, contextualInterpretation, compareChartContext, CLASSICAL_SOURCES } from '../../lib/saju/interpretation.mjs'
 import { ui } from '../../lib/ui'
 import ResultShareActions from '../ResultShareActions'
 import SajuAvatar from './SajuAvatar'
@@ -63,6 +63,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
   const tension = getMatches(character.saju.tension, 'tension')
   const friendCharacter = friend ? test.results.find(result => result.saju?.index === friend.characterIndex) : undefined
   const affinity = friend ? characterAffinity(reading.characterIndex, friend.characterIndex) : null
+  const comparison = full && friend ? compareChartContext(full, friend) : null
 
   return <div className="mx-auto max-w-[480px] space-y-6">
     <div ref={shareRef} className="rounded-3xl border border-ink/10 p-5 text-center" style={{ backgroundColor: background }}>
@@ -107,13 +108,44 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
     </section>
 
     <section className={ui.sticker}>
-      <h2 className="mb-2 font-bold">캐릭터가 가진 장점</h2>
+      <h2 className="mb-2 font-bold">기본 캐릭터가 가진 장점</h2>
       <ul className="space-y-2 text-sm">{basic.strengths.map(item => <li key={item}>✦ {item}</li>)}</ul>
       <h3 className="mb-2 mt-4 text-sm font-bold">함께 챙겨볼 점</h3>
       <ul className="space-y-2 text-sm">{basic.blindSpots.map(item => <li key={item}>· {item}</li>)}</ul>
       <p className="mt-3 text-sm leading-relaxed">{basic.advice}</p>
       <p className="mt-3 text-xs text-muted">물상과 십성 관계를 바탕으로 작성한 현대적 비유이며, 고전 원문의 성격 판정을 그대로 옮긴 문장은 아니에요.</p>
     </section>
+
+    {context ? <>
+      <section className={ui.sticker}>
+        <h2 className="mb-2 font-bold">원국으로 더해지는 나의 성향</h2>
+        <p className="mb-4 text-xs leading-relaxed text-muted">같은 일주라도 연·월·시의 조합이 다르면 이 이야기가 달라져요. 아래 장면 이름과 성향 문장은 계산된 십성을 바탕으로 쓴 캐릭터 비유예요.</p>
+        <div className="space-y-4">{context.facets.map(item => <div key={item.observed} className="rounded-xl bg-cream-dark/30 p-3">
+          <h3 className="text-sm font-bold">{item.title}</h3>
+          <p className="mt-2 text-sm leading-relaxed">{item.trait}으로 표현했어요. {item.strength}을 가진 캐릭터예요.</p>
+          <p className="mt-2 text-xs text-muted">참고한 관계: {item.observed}</p>
+        </div>)}</div>
+        {!reading.knownTime ? <p className="mt-3 text-xs text-muted">시간을 몰라 시간의 십성으로 만드는 이야기는 제외했어요.</p> : null}
+      </section>
+      <section className={ui.sticker}>
+        <h2 className="mb-3 font-bold">나를 편하게 만드는 보완점</h2>
+        <div className="space-y-4">{context.complements.map(item => <div key={item.title}>
+          <h3 className="text-sm font-bold">{item.title}</h3>
+          <p className="mt-2 text-sm leading-relaxed">{item.caution}. {item.advice}</p>
+          <p className="mt-2 text-xs text-muted">이야기 재료: {item.observed}</p>
+        </div>)}</div>
+        <p className="mt-3 text-xs leading-relaxed text-muted">보완점은 생활 속 제안이에요. 부족한 오행을 채우라는 뜻이나 용신 판정은 아니에요.</p>
+      </section>
+      <section className={ui.sticker}>
+        <h2 className="mb-2 font-bold">관계에서 떠올려볼 내 모습</h2>
+        <p className="text-sm leading-relaxed">{context.relationshipStory.trait}</p>
+        <p className="mt-3 text-sm leading-relaxed">{context.relationshipStory.advice}</p>
+        {context.relations.length ? <ul className="mt-3 space-y-1 text-xs text-muted">{context.relations.map(item => <li key={item.leftPosition + item.rightPosition}>
+          {item.leftPosition} {item.leftBranch} · {item.rightPosition} {item.rightBranch}: {item.kind === 'harmony' ? '육합' : '충'}
+        </li>)}</ul> : <p className="mt-3 text-xs text-muted">확인한 원국 안에서 지지 육합·충 짝은 없어요. 다른 합·형·해 등 모든 관계를 검사한 것은 아니에요.</p>}
+        <p className="mt-3 text-xs leading-relaxed text-muted">합충은 글자 사이의 관계예요. 그 유무로 성격·실제 인간관계의 좋고 나쁨을 정하지 않아요.</p>
+      </section>
+    </> : null}
 
     {character.description.trim() !== basic.description ? <section className={ui.sticker}>
       <h2 className="mb-2 font-bold">덧붙인 캐릭터 이야기</h2>
@@ -175,6 +207,19 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
           <p className="mt-3 text-sm font-bold">{affinity.kind === 'harmony' ? '육합으로 만난 친구' : affinity.kind === 'tension' ? '충으로 마주 보는 친구' : affinity.kind === 'support' ? '상생을 모티프로 한 친구' : '함께 알아가는 친구'}</p>
           <p className="mt-2 text-sm leading-relaxed">{affinity.reason}</p>
           <p className="mt-2 text-xs text-muted">두 사람의 일주 관계를 활용한 캐릭터 비교이며 종합 사주 궁합 판정은 아니에요.</p>
+          {comparison ? <div className="mt-4 border-t border-ink/10 pt-4">
+            <h3 className="text-sm font-bold">두 원국을 함께 보면</h3>
+            <p className="mt-2 text-sm leading-relaxed">{comparison.story}</p>
+            <p className="mt-2 text-sm leading-relaxed">{comparison.advice}</p>
+            {comparison.observations.length ? <details className="mt-3 text-xs">
+              <summary className="cursor-pointer font-bold">두 원국 사이의 지지 육합·충 보기</summary>
+              <ul className="mt-2 space-y-1">{comparison.observations.map(item => <li key={item.leftPosition + item.rightPosition}>
+                내 {item.leftPosition} {item.leftBranch} · 친구 {item.rightPosition} {item.rightBranch}: {item.kind === 'harmony' ? '육합' : '충'}
+              </li>)}</ul>
+            </details> : <p className="mt-2 text-xs text-muted">비교한 지지에서 육합·충 짝은 확인되지 않았어요.</p>}
+            {comparison.partial ? <p className="mt-2 text-xs text-muted">시간 미상 또는 절입 경계가 있어 확인 가능한 글자만 잠정 비교했어요.</p> : null}
+            <p className="mt-2 text-xs leading-relaxed text-muted">합충 개수로 점수를 매기지 않아요. 격국·용신·합화 조건을 종합한 궁합은 아니에요.</p>
+          </div> : <p className="mt-2 text-xs text-muted">내 생년월일을 다시 입력하면 두 원국의 관계도 함께 볼 수 있어요.</p>}
         </div> : null}
       </div> : null}
     </section>

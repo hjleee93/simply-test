@@ -15,6 +15,7 @@ import TestDetail from './pages/TestDetail'
 import TestList from './pages/TestList'
 
 const AdminSajuEdit = lazy(() => import('./pages/admin/AdminSajuEdit'))
+const AdminSajuPreview = lazy(() => import('./pages/admin/AdminSajuPreview'))
 
 export default function App() {
   return (
@@ -51,6 +52,9 @@ export default function App() {
           />
           <Route path="/admin/saju/:id" element={
             <AdminGuard>{() => <Suspense fallback={<p className="p-8">불러오는 중…</p>}><AdminSajuEdit /></Suspense>}</AdminGuard>
+          } />
+          <Route path="/admin/saju/:id/preview" element={
+            <AdminGuard>{() => <Suspense fallback={<p className="p-8">불러오는 중…</p>}><AdminSajuPreview /></Suspense>}</AdminGuard>
           } />
           <Route path="*" element={<NotFound />} />
         </Routes>

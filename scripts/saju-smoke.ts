@@ -53,6 +53,8 @@ try {
     await page.getByText('어떤 근거로 풀이했나요?', { exact: true }).click()
     await page.getByRole('link', { name: '연해자평 · 論日為主', exact: true }).waitFor()
     assert.ok(await page.getByText('같은 일주에도 더해지는 나만의 맥락', { exact: true }).isVisible())
+    await page.getByRole('heading', { name: '원국으로 더해지는 나의 성향', exact: true }).waitFor()
+    await page.getByRole('heading', { name: '나를 편하게 만드는 보완점', exact: true }).waitFor()
     let query = new URL(page.url()).searchParams
     assert.equal(query.get('c'), '9')
     assert.equal(query.get('k'), '1')
@@ -92,6 +94,12 @@ try {
     await context.close()
     console.log('Saju UI passed at ' + viewport.width + 'px: input, result, sharing, friend comparison, unknown time.')
   }
+  const guest = await browser.newContext()
+  const guestPage = await guest.newPage()
+  await guestPage.goto(base + '/admin/saju/' + SAJU_TEST_ID + '/preview')
+  await guestPage.getByText('페이지를 찾을 수 없어요.', { exact: true }).waitFor()
+  assert.equal(await guestPage.getByRole('heading', { name: SAJU_TITLE, exact: true }).count(), 0)
+  await guest.close()
 } finally {
   await browser.close()
   server.kill('SIGTERM')

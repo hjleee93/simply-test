@@ -1,4 +1,4 @@
-import { BRANCHES, ELEMENTS, STEMS, STEM_NAMES, pillarForIndex, pillarName } from './engine.mjs'
+import { BRANCHES, ELEMENTS, STEMS, STEM_NAMES, branchRelation, pillarForIndex, pillarName } from './engine.mjs'
 
 export const INTERPRETATION_VERSION = 'classics-v1'
 
@@ -109,17 +109,66 @@ export function contextualInterpretation(reading) {
   }] : [])
   const monthPrincipal = hidden.find(item => item.position === '월지').stems[0]
   const roots = hidden.filter(item => item.stems.some(value => Math.floor(STEMS.indexOf(value.stem) / 2) === Math.floor((reading.characterIndex % 10) / 2)))
+  const facets = visible.map(item => ({
+    title: ({ 연간: '사람들과 만나는 장면', 월간: '일을 풀어가는 장면', 시간: '혼자 쌓아가는 장면' })[item.position],
+    observed: item.position + ' ' + item.stem + ' → ' + item.role,
+    role: item.role, trait: TEN_GOD_PROFILES[item.role].trait,
+    strength: TEN_GOD_PROFILES[item.role].strength,
+    caution: TEN_GOD_PROFILES[item.role].caution,
+    advice: TEN_GOD_PROFILES[item.role].advice,
+  }))
+  const relations = []
+  for (let left = 0; left < hidden.length; left++) for (let right = left + 1; right < hidden.length; right++) {
+    const a = hidden[left], b = hidden[right]
+    const kind = branchRelation(a.branch, b.branch)
+    if (kind) relations.push({ leftPosition: a.position, rightPosition: b.position, leftBranch: a.branch, rightBranch: b.branch, kind })
+  }
+  const monthRole = TEN_GOD_PROFILES[monthPrincipal.role]
+  const hourFacet = facets.find(item => item.observed.startsWith('시간 '))
+  const complements = [{ title: '일상의 균형', observed: '월지 본기 ' + monthPrincipal.stem + ' → ' + monthPrincipal.role,
+    caution: monthRole.caution, advice: monthRole.advice }]
+  if (hourFacet && hourFacet.role !== monthPrincipal.role) complements.push({ title: '내 페이스 챙기기', observed: hourFacet.observed,
+    caution: hourFacet.caution, advice: hourFacet.advice })
   return {
-    ...basic, visible, branches: hidden,
+    ...basic, visible, branches: hidden, facets, relations, complements,
+    relationshipStory: {
+      observed: '월지 본기 ' + monthPrincipal.role + ' · ' + visible.map(item => item.position + ' ' + item.role).join(' / '),
+      trait: monthRole.trait + '을 관계 이야기의 중심으로 삼았어요. ' + (facets[0] ? facets[0].strength + '도 함께 떠올려볼 수 있어요.' : ''),
+      advice: relations.some(item => item.kind === 'tension')
+        ? '원국 안의 충은 서로 다른 리듬을 가진 캐릭터 설정으로 풀었어요. 급하게 결론을 내리기 전에 각자 원하는 속도를 말해보세요.'
+        : '계산된 십성은 대화 소재로만 참고하고, 실제 관계에서는 상대가 원하는 도움을 직접 물어보세요.',
+    },
     month: { branch: pillars[1][1], name: MONTHS[monthBranch][0], context: MONTHS[monthBranch][1], principalRole: monthPrincipal.role,
       adaptation: TEN_GOD_PROFILES[monthPrincipal.role].trait + '을 계절 카드의 표현 재료로 더했어요. 월지 본기의 십성 하나로 격국이나 용신을 정하지 않아요. 여기서 본기는 지지의 대표 기운이며, 절입 후 날짜에 따라 달리 살피는 사령(司令)을 계산한 값은 아니에요.' },
     rootPositions: roots.map(item => item.position),
-    sources: [...basic.sources, 'sanming-seasons'],
+    sources: [...basic.sources, 'sanming-seasons', 'sanming-harmony', 'sanming-clash'],
     evidence: [
       { rule: 'day-stem', observed: '일간 ' + basic.dayStem + ' · ' + basic.polarity + '의 ' + basic.element, source: 'ditiansui-stems' },
       { rule: 'day-branch-principal', observed: '일지 ' + basic.dayPillar[1] + '의 본기 ' + basic.hidden[0].stem + ' → ' + basic.principalRole, source: 'yuanhai-hidden' },
       { rule: 'month-context', observed: '월지 ' + pillars[1][1] + ' · ' + MONTHS[monthBranch][0], source: 'sanming-seasons' },
       { rule: 'visible-ten-gods', observed: visible.map(item => item.position + ' ' + item.stem + ' → ' + item.role).join(' / '), source: 'yuanhai-day' },
     ],
+  }
+}
+
+// Compare all available branches rather than presenting two day branches as a full-chart verdict.
+// No birth data, percentage, good/bad score or combined useful-god claim is produced.
+export function compareChartContext(left, right) {
+  const a = contextualInterpretation(left)
+  const b = contextualInterpretation(right)
+  const observations = []
+  for (const first of a.branches) for (const second of b.branches) {
+    const kind = branchRelation(first.branch, second.branch)
+    if (kind) observations.push({ leftPosition: first.position, rightPosition: second.position,
+      leftBranch: first.branch, rightBranch: second.branch, kind })
+  }
+  return {
+    observations,
+    leftRole: a.month.principalRole, rightRole: b.month.principalRole,
+    story: '나는 ' + TEN_GOD_PROFILES[a.month.principalRole].trait + ', 친구는 ' + TEN_GOD_PROFILES[b.month.principalRole].trait + '으로 비유했어요.',
+    advice: a.month.principalRole === b.month.principalRole
+      ? '비슷한 표현을 가진 캐릭터여도 원하는 도움은 다를 수 있어요. 지금 필요한 것이 공감인지 해결인지 먼저 물어보세요.'
+      : '각자 편한 방식부터 이야기해보세요. 한 사람의 속도를 두 사람의 기준으로 삼지 않는 연습이 좋아요.',
+    partial: !left.knownTime || !right.knownTime || [...left.warnings, ...right.warnings].some(warning => warning.includes('절기') || warning.includes('절입')),
   }
 }

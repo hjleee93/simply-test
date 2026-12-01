@@ -139,6 +139,15 @@ export function characterAffinity(leftIndex, rightIndex) {
   return { kind: 'different', reason: '서로의 차이를 천천히 알아가는 조합이에요. 캐릭터 상성은 실제 관계를 결정하지 않아요.' }
 }
 
+export function branchRelation(left, right) {
+  const a = BRANCHES.indexOf(left)
+  const b = BRANCHES.indexOf(right)
+  if (a < 0 || b < 0) throw new Error('합충을 비교할 지지를 확인해주세요.')
+  if (HARMONY[a] === b) return 'harmony'
+  if ((a + 6) % 12 === b) return 'tension'
+  return null
+}
+
 export function findCharacterMatches(index) {
   pillarForIndex(index)
   const all = Array.from({ length: 60 }, (_, i) => i).filter(i => i !== index)

@@ -121,7 +121,7 @@ test('catalog contains 60 complete distinct characters and validates import / pu
 })
 
 import lunarLibrary from 'lunar-javascript'
-import { basicInterpretation, contextualInterpretation, tenGod, HIDDEN_STEMS, CLASSICAL_SOURCES, INTERPRETATION_VERSION } from '../src/lib/saju/interpretation.mjs'
+import { basicInterpretation, contextualInterpretation, compareChartContext, tenGod, HIDDEN_STEMS, CLASSICAL_SOURCES, INTERPRETATION_VERSION } from '../src/lib/saju/interpretation.mjs'
 
 const chineseRoles: Record<string, string> = {
   比肩: '비견', 劫财: '겁재', 食神: '식신', 伤官: '상관', 偏财: '편재', 正财: '정재',
@@ -251,4 +251,36 @@ test('admin cannot label an unrelated pillar as a traditional harmony or clash',
     validateSajuResults(results, false, { allowLegacyMatches: true }) // Existing data can still open for repair.
     assert.throws(() => validateSajuResults(results, true), /육합·충/)
   }
+})
+
+test('same sixty-day character gains different full-chart traits and practical suggestions', () => {
+  const early = contextualInterpretation(calculateSaju(birth))
+  const later = contextualInterpretation(calculateSaju({ ...birth, date: '1986-07-28', time: '15:30' }))
+  assert.equal(early.dayPillar, later.dayPillar)
+  assert.notDeepEqual(early.facets, later.facets)
+  assert.notDeepEqual(early.complements, later.complements)
+  assert.notDeepEqual(early.relationshipStory, later.relationshipStory)
+  assert.equal(early.facets.length, 3)
+  for (const item of early.facets) assert.ok(item.observed.includes(item.role) && item.trait && item.advice)
+})
+
+test('unknown time excludes hour stories, suggestions and within-chart relations', () => {
+  const context = contextualInterpretation(calculateSaju({ ...birth, time: null }))
+  assert.equal(context.facets.length, 2)
+  assert.equal(context.complements.length, 1)
+  assert.ok(context.relations.every(item => item.leftPosition !== '시지' && item.rightPosition !== '시지'))
+  assert.ok(context.facets.every(item => !item.observed.includes('시간')))
+})
+
+test('friend comparison includes actual non-day branches without a fortune or affinity score', () => {
+  const me = calculateSaju(birth) // hour 午
+  const friend = calculateSaju({ ...birth, date: '1986-05-30', time: '00:30' }) // hour 子
+  const comparison = compareChartContext(me, friend)
+  assert.ok(comparison.observations.some(item => item.leftPosition === '시지' && item.rightPosition === '시지' &&
+    item.leftBranch === '午' && item.rightBranch === '子' && item.kind === 'tension'))
+  assert.equal(comparison.partial, false)
+  assert.ok(!('score' in comparison) && !('usefulGod' in comparison))
+  const partial = compareChartContext(me, calculateSaju({ ...birth, time: null }))
+  assert.equal(partial.partial, true)
+  assert.ok(partial.observations.every(item => item.rightPosition !== '시지'))
 })
