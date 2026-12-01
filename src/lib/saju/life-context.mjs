@@ -45,6 +45,6 @@ export function lifeContextStory(input, analysis) {
     labels: [activity?.label, relationship?.label, focus?.label].filter(Boolean), paragraphs,
     reflection: focus?.question ?? '지금의 일상에서 이 캐릭터와 닮은 장면과 다른 장면을 하나씩 떠올려보세요.',
     twinsNote: input.twins ? '쌍둥이처럼 명식이 같아도 경험과 지금의 생활은 다를 수 있어요. 출생 순서로 캐릭터를 바꾸거나 운명을 나누지 않고, 입력한 현재 상황에 맞춰 읽을 거리를 더했어요.' : null,
-    basis: '월지 본기 ' + analysis.month.principalRole + '를 이야기 재료로 참고했어요. 직업·관계 상태·관심 분야는 직접 선택한 정보예요.',
+    basis: '이야기에서 참고한 원국의 관계: 월지 본기 ' + analysis.month.principalRole + '. 직업·관계 상태·관심 분야는 직접 선택한 정보예요.',
   }
 }

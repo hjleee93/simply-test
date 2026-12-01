@@ -127,7 +127,8 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
         <p className="mb-4 text-xs leading-relaxed text-muted">같은 일주라도 연·월·시의 조합이 다르면 이 이야기가 달라져요. 아래 장면 이름과 성향 문장은 계산된 십성을 바탕으로 쓴 캐릭터 비유예요.</p>
         <div className="space-y-4">{context.facets.map(item => <div key={item.observed} className="rounded-xl bg-cream-dark/30 p-3">
           <h3 className="text-sm font-bold">{item.title}</h3>
-          <p className="mt-2 text-sm leading-relaxed">{item.trait}으로 표현했어요. {item.strength}을 가진 캐릭터예요.</p>
+          <p className="mt-2 text-sm leading-relaxed">{item.trait}으로 표현했어요.</p>
+          <p className="mt-2 text-sm leading-relaxed">캐릭터의 장점: {item.strength}</p>
           <p className="mt-2 text-xs text-muted">참고한 관계: {item.observed}</p>
         </div>)}</div>
         {!reading.knownTime ? <p className="mt-3 text-xs text-muted">시간을 몰라 시간의 십성으로 만드는 이야기는 제외했어요.</p> : null}
@@ -161,7 +162,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
     {context ? <section className={ui.sticker}>
       <h2 className="mb-3 font-bold">같은 일주에도 더해지는 나만의 맥락</h2>
       <p className="text-sm font-bold">태어난 계절: {context.month.name} · 월지 {context.month.branch}</p>
-      <p className="mt-2 text-sm leading-relaxed">{context.month.context}를 함께 살펴요. 월지 본기를 일간과 비교하면 {context.month.principalRole} 관계예요.</p>
+      <p className="mt-2 text-sm leading-relaxed">{context.month.context}에 해당해요. 월지 본기를 일간과 비교하면 {context.month.principalRole} 관계예요.</p>
       <p className="mt-2 text-sm leading-relaxed">{context.month.adaptation}</p>
       <h3 className="mb-2 mt-4 text-sm font-bold">천간에 드러난 십성</h3>
       <ul className="space-y-2 text-sm">{context.visible.map(item => <li key={item.position}>{item.position} {item.stem} → {item.role}</li>)}</ul>

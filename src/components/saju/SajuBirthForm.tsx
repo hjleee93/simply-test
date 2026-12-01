@@ -98,7 +98,7 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
         </label>
         <p className="mt-2 leading-relaxed">자시의 날짜 구분에는 학파별 차이가 있어요. 00시 방식을 선택하면 23시대 일주는 당일, 시주는 다음 날 자시로 계산해요.</p>
       </details>
-      <p className="text-xs leading-relaxed text-muted">출생정보{collectContext ? '와 선택한 생활 상황' : ''}는 이 화면에서만 사용하며 서버로 보내거나 저장하지 않아요.</p>
+      <p className="text-xs leading-relaxed text-muted">입력한 정보는 이 화면에서만 사용하며 서버로 보내거나 저장하지 않아요.</p>
       {error ? <p role="alert" className="text-sm font-bold text-accent">{error}</p> : null}
       <button type="submit" disabled={busy} className={ui.btnPrimary}>{busy ? '캐릭터 찾는 중…' : label}</button>
     </form>
