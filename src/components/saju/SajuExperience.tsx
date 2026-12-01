@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { TestDefinition, TestResult } from '../../types/test'
-import { calculateSaju, characterAffinity, decodeReading, ELEMENTS, encodeReading } from '../../lib/saju/engine.mjs'
+import { calculateSaju, characterAffinity, decodeReading, encodeReading } from '../../lib/saju/engine.mjs'
 import type { BirthInput, ReadingCard, SajuReading } from '../../lib/saju/engine.mjs'
 import { ELEMENT_COLORS } from '../../lib/saju/catalog'
 import { basicInterpretation, contextualInterpretation, compareChartContext, CLASSICAL_SOURCES } from '../../lib/saju/interpretation.mjs'
@@ -11,6 +11,8 @@ import SajuAvatar from './SajuAvatar'
 import SajuBirthForm from './SajuBirthForm'
 import SajuMbti from './SajuMbti'
 import SajuReadingGuide from './SajuReadingGuide'
+import SajuElements from './SajuElements'
+import SajuDaily from './SajuDaily'
 import { lifeContextStory } from '../../lib/saju/life-context.mjs'
 import type { LifeContext } from '../../lib/saju/life-context.mjs'
 
@@ -85,16 +87,8 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
     {!preview ? <ResultShareActions shareRef={shareRef} thresholdPercent={0} resultTitle={character.title}
       shareText={modifier + ' ' + character.title + ' · ' + character.keyword} shareTitle={test.title} testId={test.id} resultId={character.id} /> : null}
 
-    <section className={ui.sticker}>
-      <h2 className="mb-3 font-bold">내 사주에 담긴 다섯 가지 기운</h2>
-      <p className="mb-3 text-sm leading-relaxed">사주 글자를 나무(목)·불(화)·흙(토)·금속(금)·물(수)로 나눠 세어봤어요. 이 다섯 가지 분류를 ‘오행’이라고 해요.</p>
-      <div className="grid grid-cols-5 gap-2 text-center">
-        {ELEMENTS.map((element, index) => <div key={element} className="rounded-xl px-1 py-3" style={{ backgroundColor: ELEMENT_COLORS[index] }}>
-          <p className="text-xs">{element}</p><p className="mt-1 text-xl font-bold">{reading.counts[index]}</p>
-        </div>)}
-      </div>
-      <p className="mt-3 text-xs leading-relaxed text-muted">{reading.knownTime ? '여덟' : '시간을 제외한 여섯'} 글자에 나타난 개수예요. 많다고 장점, 적다고 단점인 것은 아니에요. 개수만으로 성격이나 나에게 필요한 기운을 결정하지 않아요.</p>
-    </section>
+    <SajuDaily key={character.id + reading.counts.join('.')} reading={reading} preview={preview} />
+    <SajuElements key={character.id + reading.counts.join('.')} reading={reading} />
 
     <section className={ui.sticker}>
       <h2 className="mb-2 font-bold">이 캐릭터가 나온 이유</h2>

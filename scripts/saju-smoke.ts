@@ -26,7 +26,7 @@ try {
   assert.ok(ready, output)
   await mkdir('test-results', { recursive: true })
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
-    const context = await browser.newContext({ viewport })
+    const context = await browser.newContext({ viewport, permissions: ['clipboard-read', 'clipboard-write'] })
     const outgoingRequests: string[] = []
     await context.route('**/*', async route => {
       outgoingRequests.push(route.request().url() + '\n' + (route.request().postData() ?? ''))
@@ -37,6 +37,7 @@ try {
       return route.continue()
     })
     const page = await context.newPage()
+    await page.clock.install({ time: new Date('2026-12-01T05:00:00Z') })
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(base + '/tests/' + SAJU_TEST_ID + '/play')
@@ -64,6 +65,23 @@ try {
       src: image.currentSrc, width: image.naturalWidth, height: image.naturalHeight, region: image.parentElement?.getAttribute('data-atlas-region'),
     }))
     assert.deepEqual(atlas, { src: SAJU_ATLAS_URL, width: 1024, height: 1536, region: '500 178 157 163' })
+    const daily = page.getByRole('region', { name: '오늘의 캐릭터 운세', exact: true })
+    await daily.getByRole('heading', { name: '오늘, 내 캐릭터의 운세는?', exact: true }).waitFor()
+    await daily.getByText('12월 1일 · 한국시간', { exact: true }).waitFor()
+    const dailyTitle = await daily.locator('p').first().innerText()
+    await daily.getByRole('button', { name: '내일도 볼 수 있게 결과 링크 복사', exact: true }).click()
+    await daily.getByRole('status').filter({ hasText: '복사했어요.' }).waitFor()
+    const copied = await page.evaluate(() => navigator.clipboard.readText())
+    assert.equal(copied, page.url())
+    assert.ok(!copied.includes('1986') && !copied.includes('female') && !copied.includes('12:30'))
+    const equipment = page.getByRole('region', { name: '오행 아이템 장비함', exact: true })
+    await equipment.getByRole('button', { name: '목 아이템 보기', exact: true }).click()
+    assert.ok(await equipment.getByText('나무 책갈피', { exact: true }).isVisible())
+    await equipment.getByRole('button', { name: '수 아이템 보기', exact: true }).click()
+    assert.ok(await equipment.getByText('파란 컵', { exact: true }).isVisible())
+    assert.equal(await equipment.getByRole('button', { name: '수 아이템 보기', exact: true }).getAttribute('aria-pressed'), 'true')
+    await daily.screenshot({ path: 'test-results/saju-daily-' + viewport.width + '.png' })
+    await equipment.screenshot({ path: 'test-results/saju-elements-' + viewport.width + '.png' })
     await page.getByRole('heading', { name: '내 생년월일시를 사주 글자로 바꾸면', exact: true }).waitFor()
     assert.equal(await page.getByText('기본 캐릭터의 기준', { exact: true }).count(), 1)
     const calculationGuide = page.locator('details').filter({ has: page.getByText('계산 기준과 낯선 사주 용어 알아보기', { exact: true }) })
@@ -98,6 +116,7 @@ try {
 
     await page.reload()
     await page.getByRole('heading', { name: '빗방울 시인 닭', exact: true }).waitFor()
+    assert.equal(await daily.locator('p').first().innerText(), dailyTitle, 'daily card stays the same after reopening the result link')
     assert.ok(await page.getByText('공유 카드에는 출생정보와 사주 원국을 담지 않아요.', { exact: false }).isVisible())
     assert.equal(await page.getByRole('heading', { name: '지금 내 일상에 맞춰 읽으면', exact: true }).count(), 0)
 
@@ -123,6 +142,10 @@ try {
     assert.equal(query.get('k'), '0')
     assert.equal(await page.getByRole('heading', { name: '지금 내 일상에 맞춰 읽으면', exact: true }).count(), 0)
     assert.equal(query.get('e')!.split('.').map(Number).reduce((a, b) => a + b, 0), 6)
+    await page.clock.pauseAt(new Date('2026-12-01T14:59:59Z'))
+    await daily.getByText('12월 1일 · 한국시간', { exact: true }).waitFor()
+    await page.clock.runFor(2000)
+    await daily.getByText('12월 2일 · 한국시간', { exact: true }).waitFor()
     assert.deepEqual(errors, [], 'browser runtime errors')
     await context.close()
     console.log('Saju UI passed at ' + viewport.width + 'px: input, result, sharing, friend comparison, unknown time.')
