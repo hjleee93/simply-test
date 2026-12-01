@@ -43,7 +43,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
     if (!preview) setParams({}, { replace: true })
   }
 
-  if (!reading || !character?.saju) return <div className="mx-auto max-w-[480px]">
+  if (!reading || !character?.saju) return <div data-clarity-mask="true" className="clarity-mask mx-auto max-w-[480px]">
     <div className="mb-6 text-center">
       <p className="mb-2 text-xs font-bold tracking-widest text-muted">나의 사주 캐릭터</p>
       <h1 className={ui.pageTitle}>{test.title}</h1>
@@ -71,7 +71,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
   const affinity = friend ? characterAffinity(reading.characterIndex, friend.characterIndex) : null
   const comparison = full && friend ? compareChartContext(full, friend) : null
 
-  return <div className="mx-auto max-w-[480px] space-y-6">
+  return <div data-clarity-mask="true" className="clarity-mask mx-auto max-w-[480px] space-y-6">
     <div ref={shareRef} className="rounded-3xl border border-ink/10 p-5 text-center" style={{ backgroundColor: background }}>
       <p className="text-xs font-bold text-muted">내 사주를 캐릭터로 풀이하면?</p>
       <p className="mt-4 text-sm font-bold">{modifier}</p>
