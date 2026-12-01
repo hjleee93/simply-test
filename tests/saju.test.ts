@@ -284,3 +284,27 @@ test('friend comparison includes actual non-day branches without a fortune or af
   assert.equal(partial.partial, true)
   assert.ok(partial.observations.every(item => item.rightPosition !== '시지'))
 })
+
+import { lifeContextStory } from '../src/lib/saju/life-context.mjs'
+test('optional life questions change examples while preserving the calculated chart', () => {
+  const reading = calculateSaju(birth)
+  const analysis = contextualInterpretation(reading)
+  const before = structuredClone(analysis)
+  const student = lifeContextStory({ activity: 'student', relationship: '', focus: 'study', twins: false }, analysis)!
+  const employee = lifeContextStory({ activity: 'employee', relationship: 'married', focus: 'work', twins: false }, analysis)!
+  assert.notDeepEqual(student.paragraphs, employee.paragraphs)
+  assert.notEqual(student.reflection, employee.reflection)
+  assert.ok(student.labels.includes('학생·수험생'))
+  assert.ok(employee.labels.includes('결혼·동반 생활 중'))
+  assert.deepEqual(analysis, before)
+  assert.ok(!('luck' in employee) && !('predictedEvent' in employee))
+})
+
+test('life questions may be skipped and twin context never invents a different destiny', () => {
+  const analysis = contextualInterpretation(calculateSaju(birth))
+  assert.equal(lifeContextStory(undefined, analysis), null)
+  assert.equal(lifeContextStory({ activity: '', relationship: '', focus: '', twins: false }, analysis), null)
+  const twins = lifeContextStory({ activity: '', relationship: '', focus: '', twins: true }, analysis)!
+  assert.ok(twins.twinsNote?.includes('출생 순서로 캐릭터를 바꾸거나'))
+  assert.throws(() => lifeContextStory({ activity: 'invalid', relationship: '', focus: '', twins: false }, analysis))
+})

@@ -9,6 +9,9 @@ import { ui } from '../../lib/ui'
 import ResultShareActions from '../ResultShareActions'
 import SajuAvatar from './SajuAvatar'
 import SajuBirthForm from './SajuBirthForm'
+import SajuMbti from './SajuMbti'
+import { lifeContextStory } from '../../lib/saju/life-context.mjs'
+import type { LifeContext } from '../../lib/saju/life-context.mjs'
 
 function CharacterMatch({ character }: { character: TestResult }) {
   return <div className="rounded-xl bg-white/80 p-3 text-center">
@@ -22,19 +25,20 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
   const [reading, setReading] = useState<ReadingCard | SajuReading | null>(() => preview ? null : decodeReading(params.toString()))
   const [compareOpen, setCompareOpen] = useState(false)
   const [friend, setFriend] = useState<SajuReading | null>(null)
+  const [lifeContext, setLifeContext] = useState<LifeContext>()
   const shareRef = useRef<HTMLDivElement>(null)
   const character = reading ? test.results.find(result => result.saju?.index === reading.characterIndex) : undefined
   const invalidSharedLink = !preview && params.has('c') && !decodeReading(params.toString())
 
-  function submit(input: BirthInput) {
+  function submit(input: BirthInput, currentContext?: LifeContext) {
     const next = calculateSaju(input)
     if (!test.results.some(result => result.saju?.index === next.characterIndex)) throw new Error('이 일주의 캐릭터가 아직 등록되지 않았어요.')
-    setReading(next); setFriend(null); setCompareOpen(false)
+    setReading(next); setFriend(null); setCompareOpen(false); setLifeContext(currentContext)
     if (!preview) setParams(encodeReading(next), { replace: true })
   }
 
   function reset() {
-    setReading(null); setFriend(null); setCompareOpen(false)
+    setReading(null); setFriend(null); setCompareOpen(false); setLifeContext(undefined)
     if (!preview) setParams({}, { replace: true })
   }
 
@@ -45,7 +49,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
       <p className="mt-3 text-sm leading-relaxed text-muted">태어난 순간의 사주를 귀여운 캐릭터로 만나보세요.<br />일간·일지의 관계와 태어난 계절을 함께 살펴요.</p>
     </div>
     {invalidSharedLink ? <p role="alert" className="mb-4 text-sm text-accent">공유 주소가 올바르지 않아요. 내 정보로 다시 시작해주세요.</p> : null}
-    <SajuBirthForm onSubmit={submit} />
+    <SajuBirthForm onSubmit={submit} collectContext />
   </div>
 
   const dominant = reading.dominant
@@ -54,6 +58,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
   const background = dominant === null ? '#f4ede3' : ELEMENT_COLORS[dominant]
   const full = 'pillars' in reading ? reading : null
   const context = full ? contextualInterpretation(full) : null
+  const lifeStory = context ? lifeContextStory(lifeContext, context) : null
   const getMatches = (indexes: number[], kind: 'harmony' | 'tension') => [...indexes]
     .filter(index => Number.isInteger(index) && index >= 0 && index < 60 && characterAffinity(reading.characterIndex, index).kind === kind)
     .slice(0, 2)
@@ -191,10 +196,19 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
       <p className="mt-3 text-xs leading-relaxed text-muted">일지 충을 모티프로 한 조합이에요. 삼명통회도 충의 길흉을 일괄 판단하지 않으므로, 이 관계만으로 나쁜 궁합이라 단정하지 않아요. 시작 방식과 약속 기준을 먼저 맞춰보세요.</p>
     </section>
 
-    <section className={ui.sticker}>
-      <h2 className="font-bold">MBTI로 비유하면?</h2><p className="mt-3 text-3xl font-bold">{character.saju.mbti} 느낌</p>
-      <p className="mt-2 text-xs leading-relaxed text-muted">{character.saju.mbti === basic.mbtiAnalogy ? basic.mbtiReason : '운영자가 캐릭터에 붙인 창작 비유예요. 명리 고전의 MBTI 대응표나 실제 성격 검사 결과가 아니에요.'}</p>
-    </section>
+    <SajuMbti type={character.saju.mbti} basic={basic} />
+
+    {lifeStory ? <section className={ui.sticker + ' clarity-mask'} data-clarity-mask="true">
+      <h2 className="font-bold">지금 내 일상에 맞춰 읽으면</h2>
+      <p className="mt-2 text-xs text-muted">직접 선택한 상황: {lifeStory.labels.join(' · ') || '쌍둥이'}</p>
+      <div className="mt-4 space-y-4">{lifeStory.paragraphs.map(item => <div key={item.title}>
+        <h3 className="text-sm font-bold">{item.title}</h3><p className="mt-2 text-sm leading-relaxed">{item.text}</p>
+      </div>)}</div>
+      <div className="mt-4 rounded-xl bg-accent-soft p-3"><h3 className="text-sm font-bold">나에게 던져볼 질문</h3>
+        <p className="mt-2 text-sm leading-relaxed">{lifeStory.reflection}</p></div>
+      {lifeStory.twinsNote ? <p className="mt-3 text-sm leading-relaxed">{lifeStory.twinsNote}</p> : null}
+      <p className="mt-3 text-xs leading-relaxed text-muted">{lifeStory.basis} 합격·이직·수입·결혼 시기를 예측하는 내용은 아니에요.</p>
+    </section> : null}
 
     <section className={ui.sticker}>
       <button type="button" className={ui.btnSecondary} onClick={() => setCompareOpen(value => !value)} aria-expanded={compareOpen}>
