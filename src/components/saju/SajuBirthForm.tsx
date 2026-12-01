@@ -66,12 +66,13 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
       </label>
       <details className="rounded-xl bg-cream-dark/50 p-3 text-xs text-muted">
         <summary className="cursor-pointer font-bold">계산 기준 보기</summary>
-        <p className="mt-2 leading-relaxed">현행 한국 표준시(UTC+9)를 기준으로 계산해요. 출생지의 진태양시·과거 서머타임은 보정하지 않아요. 성별은 전통 대운 진행 방향 표시에 반영하며 기본 캐릭터를 성별로 나누지 않아요.</p>
+        <p className="mt-2 leading-relaxed">현행 한국 표준시(UTC+9)를 기준으로 계산해요. 출생지의 진태양시·해외 시차·과거 표준시 변경·서머타임은 보정하지 않아요. 성별은 전통 대운 진행 방향 표시에 반영하며 기본 캐릭터를 성별로 나누지 않아요.</p>
         <label className="mt-3 block">일주가 바뀌는 시각
           <select value={dayBoundary} onChange={e => setDayBoundary(e.target.value as BirthInput['dayBoundary'])} className={field}>
-            <option value="midnight">자정 00시 · 23시도 당일 기준</option><option value="zi">자시 시작 23시</option>
+            <option value="midnight">00시 일주 변경 · 23시 시주는 다음 날 자시</option><option value="zi">23시 일주 변경 · 일주·시주 모두 다음 날</option>
           </select>
         </label>
+        <p className="mt-2 leading-relaxed">자시의 날짜 구분에는 학파별 차이가 있어요. 00시 방식을 선택하면 23시대 일주는 당일, 시주는 다음 날 자시로 계산해요.</p>
       </details>
       <p className="text-xs leading-relaxed text-muted">출생정보는 이 화면의 계산에만 사용하며 서버로 보내거나 저장하지 않아요.</p>
       {error ? <p role="alert" className="text-sm font-bold text-accent">{error}</p> : null}

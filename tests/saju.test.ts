@@ -73,6 +73,10 @@ test('23:00 and midnight day-boundary conventions are separate', () => {
   assert.equal(zi.characterIndex, (before.characterIndex + 1) % 60)
   assert.equal(zi.characterIndex, nextDay.characterIndex)
   assert.equal(zi.pillars[3], nextDay.pillars[3])
+  assert.equal(midnight.pillars[3], nextDay.pillars[3])
+  assert.equal(midnight.pillars[3], '甲子')
+  assert.equal(calculateSaju({ ...birth, time: '00:30' }).pillars[3], '壬子')
+  assert.ok(midnight.warnings.some(warning => warning.includes('야자시')))
 })
 
 test('gender affects traditional direction, never arbitrary character assignment', () => {
@@ -182,5 +186,69 @@ test('original nonuniform atlas has sixty measured regions within the source ima
   for (const [x, y, width, height] of atlasBounds.bounds) {
     assert.ok(x >= 0 && y >= 0 && width > 0 && height > 0)
     assert.ok(x + width <= atlasBounds.width && y + height <= atlasBounds.height)
+  }
+})
+
+test('published KASI 2024 new-moon dates independently verify day pillars and Korean lunar conversion', () => {
+  // KASI calendarData?search_year=2024, 음력 표의 양력 날짜와 일진. Month labels in that
+  // table are lunar calendar labels, so they are intentionally NOT used as saju month pillars.
+  const references = [
+    ['02-10', '甲辰'], ['03-10', '癸酉'], ['04-09', '癸卯'], ['05-08', '壬申'],
+    ['06-06', '辛丑'], ['07-06', '辛未'], ['08-04', '庚子'], ['09-03', '庚午'],
+    ['10-03', '庚子'], ['11-01', '己巳'], ['12-01', '己亥'], ['12-31', '己巳'],
+  ]
+  references.forEach(([date, day], month) => {
+    const solar = calculateSaju({ ...birth, date: '2024-' + date })
+    assert.equal(solar.pillars[2], day, date)
+    const lunar = calculateSaju({ ...birth, date: '2024-' + String(month + 1).padStart(2, '0') + '-01', calendar: 'lunar' })
+    assert.equal(lunar.solarDate, '2024-' + date)
+    assert.deepEqual(lunar.pillars, solar.pillars)
+  })
+})
+
+test('all twelve 2024 month boundaries change at jie, with UTC+9 midnight rollover', () => {
+  // Independent published minute values: NAOJ 2024 暦要項 / KASI 2024 달력자료.
+  // Use ±2 min to avoid treating a published rounded minute as an exact second.
+  const references = [
+    ['01-06', '05:49', '甲子', '乙丑'], ['02-04', '17:27', '乙丑', '丙寅'],
+    ['03-05', '11:23', '丙寅', '丁卯'], ['04-04', '16:02', '丁卯', '戊辰'],
+    ['05-05', '09:10', '戊辰', '己巳'], ['06-05', '13:10', '己巳', '庚午'],
+    ['07-06', '23:20', '庚午', '辛未'], ['08-07', '09:09', '辛未', '壬申'],
+    ['09-07', '12:11', '壬申', '癸酉'], ['10-08', '04:00', '癸酉', '甲戌'],
+    ['11-07', '07:20', '甲戌', '乙亥'], ['12-07', '00:17', '乙亥', '丙子'],
+  ]
+  for (const [date, time, beforeMonth, afterMonth] of references) {
+    const instant = new Date('2024-' + date + 'T' + time + ':00Z')
+    const before = new Date(instant.getTime() - 120000).toISOString()
+    const after = new Date(instant.getTime() + 120000).toISOString()
+    assert.equal(calculateSaju({ ...birth, date: before.slice(0, 10), time: before.slice(11, 16) }).pillars[1], beforeMonth, date)
+    assert.equal(calculateSaju({ ...birth, date: after.slice(0, 10), time: after.slice(11, 16) }).pillars[1], afterMonth, date)
+    assert.ok(calculateSaju({ ...birth, date: '2024-' + date, time }).warnings.some(warning => warning.includes('절입')), date)
+  }
+  // 春分 is 中氣, not one of the twelve 月節: the month must stay 丁卯.
+  assert.equal(calculateSaju({ ...birth, date: '2024-03-20', time: '11:00' }).pillars[1], '丁卯')
+  assert.equal(calculateSaju({ ...birth, date: '2024-03-20', time: '13:00' }).pillars[1], '丁卯')
+  assert.ok(!calculateSaju(birth).warnings.some(warning => warning.includes('절입')))
+})
+
+test('late-zi follows the documented split-day convention, including day-stem rollover', () => {
+  // Upstream documented example: 1988-02-15 23:30 = 庚子 day / 戊子 hour (sect 2).
+  const split = calculateSaju({ ...birth, date: '1988-02-15', time: '23:30' })
+  const zi = calculateSaju({ ...birth, date: '1988-02-15', time: '23:30', dayBoundary: 'zi' })
+  assert.deepEqual(split.pillars.slice(2), ['庚子', '戊子'])
+  assert.deepEqual(zi.pillars.slice(2), ['辛丑', '戊子'])
+  const rollover = calculateSaju({ ...birth, date: '1986-05-29', time: '23:59' })
+  const next = calculateSaju({ ...birth, date: '1986-05-30', time: '00:00' })
+  assert.deepEqual(rollover.pillars.slice(2), ['癸酉', '甲子'])
+  assert.deepEqual(next.pillars.slice(2), ['甲戌', '甲子'])
+})
+
+test('admin cannot label an unrelated pillar as a traditional harmony or clash', () => {
+  for (const group of ['good', 'tension'] as const) {
+    const results = createSajuResults()
+    results[0].saju![group] = [2] // 子 and 寅 are neither 六合 nor 沖.
+    assert.throws(() => validateSajuResults(results), /육합·충/)
+    validateSajuResults(results, false, { allowLegacyMatches: true }) // Existing data can still open for repair.
+    assert.throws(() => validateSajuResults(results, true), /육합·충/)
   }
 })

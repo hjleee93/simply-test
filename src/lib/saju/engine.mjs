@@ -9,7 +9,7 @@ export const ELEMENTS = ['목', '화', '토', '금', '수']
 const BRANCH_ELEMENTS = [4, 2, 0, 0, 2, 1, 1, 2, 3, 3, 2, 4]
 const HARMONY = [1, 0, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2]
 const GENERATES = [1, 2, 3, 4, 0]
-export const CALCULATION_VERSION = 'kst-60-v1'
+export const CALCULATION_VERSION = 'kst-60-v2'
 const { Solar } = lunarLibrary
 
 export function pillarForIndex(index) {
@@ -53,10 +53,10 @@ function atKoreanTime(date, hour, minute) {
   return Solar.fromYmdHms(date.year, date.month, date.day, hour, minute, 0)
 }
 
-function yearMonthAt(date, hour, minute) {
+function yearMonthAt(date, hour, minute, offsetMinutes = 0) {
   // Upstream solar terms are China standard time (UTC+8).
   // Shift ONLY the instant used for year/month term boundaries, never the Korean day/hour.
-  const instant = new Date(Date.UTC(date.year, date.month - 1, date.day, hour - 1, minute))
+  const instant = new Date(Date.UTC(date.year, date.month - 1, date.day, hour - 1, minute + offsetMinutes))
   const chart = Solar.fromYmdHms(instant.getUTCFullYear(), instant.getUTCMonth() + 1,
     instant.getUTCDate(), instant.getUTCHours(), instant.getUTCMinutes(), 0).getLunar().getEightChar()
   return [chart.getYear(), chart.getMonth()]
@@ -95,11 +95,18 @@ export function calculateSaju(input) {
   chart.setSect(input.dayBoundary === 'zi' ? 1 : 2)
   const [year, month] = yearMonthAt(solar, hour, minute)
   const day = chart.getDay()
-  const dayStem = STEMS.indexOf(day[0])
-  const timeBranch = Math.floor((hour + 1) / 2) % 12
-  const time = knownTime ? STEMS[((dayStem % 5) * 2 + timeBranch) % 10] + BRANCHES[timeBranch] : null
+  // Both upstream conventions keep 23:00–00:59 as one continuous 子 hour.
+  // Sect 2 changes only the day at midnight; its late-子 hour uses the next day's stem.
+  // Do not recompute that hour from sect 2's still-current day stem.
+  const time = knownTime ? chart.getTime() : null
   const pillars = [year, month, day, time]
   const warnings = []
+  if (knownTime && hour === 23) warnings.push(input.dayBoundary === 'midnight'
+    ? '23시대는 일주를 당일로 두고 시주는 다음 날 자시로 계산하는 야자시 방식을 사용했어요. 23시 일주 변경 방식과는 기본 캐릭터가 달라질 수 있어요.'
+    : '23시부터 다음 날 일주와 자시로 계산했어요. 자정 일주 변경 방식과는 기본 캐릭터가 달라질 수 있어요.')
+  if (knownTime && yearMonthAt(solar, hour, minute, -2).join('') !== yearMonthAt(solar, hour, minute, 2).join('')) {
+    warnings.push('절입 시각 전후 2분 이내예요. 입력은 분 단위이고 절입 계산에는 초 단위 차이가 있어 연주·월주를 확정하기 어려워요. 출생기록과 전문 만세력으로 경계를 다시 확인해주세요.')
+  }
   if (!knownTime) {
     warnings.push('시간을 몰라 시주는 제외했어요. 오행 분포는 여섯 글자 기준이에요.')
     const early = yearMonthAt(solar, 0, 0)
@@ -123,8 +130,8 @@ export function characterAffinity(leftIndex, rightIndex) {
   pillarForIndex(rightIndex)
   const left = leftIndex % 12
   const right = rightIndex % 12
-  if (HARMONY[left] === right) return { kind: 'harmony', reason: '일지의 육합 조합을 모티프로 한 캐릭터 상성이에요. 서로 다른 속도를 맞춰보세요.' }
-  if ((left + 6) % 12 === right) return { kind: 'tension', reason: '일지의 충 조합을 모티프로 했어요. 시작 방식과 약속 기준을 먼저 맞추면 편해져요.' }
+  if (HARMONY[left] === right) return { kind: 'harmony', reason: '일지 ' + BRANCHES[left] + '·' + BRANCHES[right] + '는 육합 짝이에요. 두 글자의 결합 관계를 참고했으며 합화 성립이나 실제 좋은 궁합을 뜻하지 않아요.' }
+  if ((left + 6) % 12 === right) return { kind: 'tension', reason: '일지 ' + BRANCHES[left] + '·' + BRANCHES[right] + '는 충 짝이에요. 마주 보는 관계를 다른 리듬으로 표현했으며 실제 불화나 나쁜 궁합을 뜻하지 않아요.' }
   if (GENERATES[Math.floor((leftIndex % 10) / 2)] === Math.floor((rightIndex % 10) / 2) ||
       GENERATES[Math.floor((rightIndex % 10) / 2)] === Math.floor((leftIndex % 10) / 2)) {
     return { kind: 'support', reason: '일간 오행의 상생 관계를 모티프로 한 조합이에요. 서로의 강점을 응원하는 친구로 표현했어요.' }

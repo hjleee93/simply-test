@@ -7,6 +7,7 @@ import SajuExperience from '../../components/saju/SajuExperience'
 import { fetchAdminTest, upsertAdminTest } from '../../lib/adminTests'
 import { createSajuResults, SAJU_ATLAS_URL, SAJU_DESCRIPTION, SAJU_TEST_ID, SAJU_TITLE, validateSajuResults } from '../../lib/saju/catalog'
 import { basicInterpretation, CLASSICAL_SOURCES, INTERPRETATION_VERSION } from '../../lib/saju/interpretation.mjs'
+import { findCharacterMatches } from '../../lib/saju/engine.mjs'
 import { uploadAdminImage } from '../../lib/uploadAdminImage'
 import { ui } from '../../lib/ui'
 import type { TestDefinition, TestResult } from '../../types/test'
@@ -41,7 +42,11 @@ export default function AdminSajuEdit() {
     fetchAdminTest(id).then(row => {
       if (!active || !row) return
       if (row.result_template !== 'saju') throw new Error('이 주소에는 다른 종류의 테스트가 있어요.')
-      validateSajuResults(row.results)
+      // Let operators open legacy data to repair its candidates; every save/import stays strict.
+      validateSajuResults(row.results, false, { allowLegacyMatches: true })
+      try { validateSajuResults(row.results) } catch {
+        setMessage('기존 상성 후보에 육합·충과 다른 번호가 있어요. 후보를 수정하거나 초기화한 뒤 저장해주세요.')
+      }
       setResults(row.results); setTitle(row.title); setDescription(row.description)
       setThumbnail(row.character); setOgImage(row.og_image ?? '')
       setOgSize({ width: row.og_image_width, height: row.og_image_height })
@@ -170,6 +175,10 @@ export default function AdminSajuEdit() {
           <label className="cursor-pointer rounded-lg border border-ink/20 bg-white p-2">캐릭터 JSON 가져오기
             <input className="sr-only" type="file" accept="application/json" onChange={e => { void importJson(e.target.files?.[0]); e.target.value = '' }} /></label>
           <button type="button" onClick={refreshInterpretations} className="rounded-lg border border-ink/20 bg-white p-2">60종 해석 초안 다시 채우기</button>
+          <button type="button" className="rounded-lg border border-ink/20 bg-white p-2" onClick={() => {
+            setResults(current => current.map(result => ({ ...result, saju: { ...result.saju!, ...findCharacterMatches(result.saju!.index) } })))
+            setMessage('60종의 육합·충 후보를 다시 채웠어요. 저장하면 반영돼요.')
+          }}>육합·충 후보 초기화</button>
           <button type="button" onClick={exportJson} className="rounded-lg border border-ink/20 bg-white p-2">JSON 내보내기</button>
         </div>
       </section>
@@ -211,10 +220,10 @@ export default function AdminSajuEdit() {
             saju: { ...selected.saju!, interpretationVersion: INTERPRETATION_VERSION, sourceIds: selectedProfile.sources, mbti: selectedProfile.mbtiAnalogy },
           })}>선택한 캐릭터를 근거 기반 초안으로 갱신</button>
           {selected.saju.interpretationVersion !== INTERPRETATION_VERSION ? <p className="text-xs font-bold text-accent">이전 창작 초안이에요. 공개 전에 근거 기반 초안으로 갱신해주세요.</p> : null}
-          <label className="block text-sm">상성 좋은 캐릭터 번호 · 쉼표로 구분<input className={field}
+          <label className="block text-sm">육합 친구 번호 · 쉼표로 구분<input className={field}
             key={selected.id + '-good'} defaultValue={selected.saju.good.map(index => index + 1).join(',')}
             onBlur={e => updateSelected({ saju: { ...selected.saju!, good: e.target.value.split(',').map(value => value.trim()).filter(Boolean).map(value => Number(value) - 1) } })} /></label>
-          <label className="block text-sm">티격태격 캐릭터 번호 · 쉼표로 구분<input className={field}
+          <label className="block text-sm">충 친구 번호 · 쉼표로 구분<input className={field}
             key={selected.id + '-tension'} defaultValue={selected.saju.tension.map(index => index + 1).join(',')}
             onBlur={e => updateSelected({ saju: { ...selected.saju!, tension: e.target.value.split(',').map(value => value.trim()).filter(Boolean).map(value => Number(value) - 1) } })} /></label>
           <AdminImageUpload label="개별 캐릭터 이미지" kind="thumbnail" testId={id} compact

@@ -1,5 +1,5 @@
 import type { TestResult } from '../../types/test'
-import { pillarForIndex, pillarName, findCharacterMatches } from './engine.mjs'
+import { pillarForIndex, pillarName, findCharacterMatches, characterAffinity } from './engine.mjs'
 import { basicInterpretation, INTERPRETATION_VERSION } from './interpretation.mjs'
 
 export const SAJU_ATLAS_URL = 'https://cdn.simply-test.co.kr/characters/saju-character-test/thumbnail-53ac3cb0-7a7f-4451-949a-10f1a91bbb92.png'
@@ -87,7 +87,7 @@ export function createSajuResults(): TestResult[] {
   })
 }
 
-export function validateSajuResults(results: TestResult[], requireImages = false): void {
+export function validateSajuResults(results: TestResult[], requireImages = false, options: { allowLegacyMatches?: boolean } = {}): void {
   if (results.length !== 60) throw new Error('60일주 캐릭터가 모두 필요해요.')
   const ids = new Set<string>()
   const indexes = new Set<number>()
@@ -108,6 +108,10 @@ export function validateSajuResults(results: TestResult[], requireImages = false
       if (!Array.isArray(group) || !group.length || new Set(group).size !== group.length || group.some(i => !Number.isInteger(i) || i < 0 || i > 59 || i === data.index)) {
         throw new Error('상성 캐릭터 번호를 확인해주세요.')
       }
+    }
+    if (!options.allowLegacyMatches && (data.good.some(index => characterAffinity(data.index, index).kind !== 'harmony') ||
+        data.tension.some(index => characterAffinity(data.index, index).kind !== 'tension'))) {
+      throw new Error('육합·충 후보는 실제 일지 관계와 일치해야 해요. 육합 친구와 충 친구 번호를 다시 확인해주세요.')
     }
     if (requireImages && data.interpretationVersion !== INTERPRETATION_VERSION) throw new Error('이전 창작 초안의 해석을 근거 기반 초안으로 갱신해주세요.')
     if (requireImages && !result.characterImage?.trim() && !data.atlasUrl?.trim()) {

@@ -54,12 +54,13 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
   const background = dominant === null ? '#f4ede3' : ELEMENT_COLORS[dominant]
   const full = 'pillars' in reading ? reading : null
   const context = full ? contextualInterpretation(full) : null
-  const getMatches = (indexes: number[]) => [...indexes]
+  const getMatches = (indexes: number[], kind: 'harmony' | 'tension') => [...indexes]
+    .filter(index => Number.isInteger(index) && index >= 0 && index < 60 && characterAffinity(reading.characterIndex, index).kind === kind)
     .slice(0, 2)
     .map(index => test.results.find(result => result.saju?.index === index))
     .filter((result): result is TestResult => Boolean(result))
-  const good = getMatches(character.saju.good)
-  const tension = getMatches(character.saju.tension)
+  const good = getMatches(character.saju.good, 'harmony')
+  const tension = getMatches(character.saju.tension, 'tension')
   const friendCharacter = friend ? test.results.find(result => result.saju?.index === friend.characterIndex) : undefined
   const affinity = friend ? characterAffinity(reading.characterIndex, friend.characterIndex) : null
 
@@ -99,7 +100,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
             <p className="text-xs text-muted">{full.pillars[index] || '—'}</p>
           </div>)}
         </div>
-        <p className="mt-3 text-xs text-muted">한국 표준시 · {full.dayBoundary === 'midnight' ? '00시' : '23시'} 일주 변경 · 전통 대운 방향 {full.flowDirection}</p>
+        <p className="mt-3 text-xs text-muted">한국 표준시 · {full.dayBoundary === 'midnight' ? '00시 일주 변경 · 23시 시주는 다음 날 자시' : '23시 일주·시주 변경'} · 전통 대운 방향 {full.flowDirection}</p>
         <p className="mt-1 text-xs text-muted">대운 시작 나이와 운세는 계산하지 않아요.</p>
         {full.warnings.map(warning => <p key={warning} className="mt-2 text-xs leading-relaxed text-muted">{warning}</p>)}
       </> : <p className="mt-3 text-xs text-muted">공유 카드에는 출생정보와 사주 원국을 담지 않아요. 본인 정보로 계산하면 자세한 내용을 확인할 수 있어요.</p>}
@@ -132,7 +133,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
         {item.position} {item.branch}: {item.stems.map(value => value.stem + '(' + value.role + (value.principal ? '·본기' : '') + ')').join(' · ')}
       </li>)}</ul>
       <p className="mt-3 text-xs leading-relaxed text-muted">일간과 같은 오행의 지장간이 확인되는 자리: {context.rootPositions.join('·') || '없음'}. 이 유무만으로 신강·신약이나 용신을 판정하지 않아요.</p>
-      {full?.warnings.some(warning => warning.includes('절기')) ? <p className="mt-2 text-xs font-bold text-accent">시간 미상의 절기 경계일이므로 월령과 관련 십성은 잠정값이에요.</p> : null}
+      {full && !full.knownTime && full.warnings.some(warning => warning.includes('절기')) ? <p className="mt-2 text-xs font-bold text-accent">시간 미상의 절기 경계일이므로 월령과 관련 십성은 잠정값이에요.</p> : null}
     </section> : null}
 
     <details className={ui.sticker}>
@@ -148,12 +149,12 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
     </details>
 
     <section className="rounded-2xl bg-[#edf4e8] p-4">
-      <h2 className="mb-3 font-bold">💕 상성 좋은 캐릭터</h2>
+      <h2 className="mb-3 font-bold">💕 호흡을 맞춰보는 친구 · 육합</h2>
       <div className="grid grid-cols-2 gap-3">{good.map(result => <CharacterMatch key={result.id} character={result} />)}</div>
       <p className="mt-3 text-xs leading-relaxed text-muted">일지 육합을 참고한 캐릭터 조합 중 일부예요. 표시 순서는 궁합 순위가 아니며, 오행이 적다고 상대가 나를 보완한다고 판정하지 않아요.</p>
     </section>
     <section className="rounded-2xl bg-[#fff0e7] p-4">
-      <h2 className="mb-3 font-bold">⚡ 티격태격할 수 있는 캐릭터</h2>
+      <h2 className="mb-3 font-bold">⚡ 다른 리듬을 가진 친구 · 충</h2>
       <div className="grid grid-cols-2 gap-3">{tension.map(result => <CharacterMatch key={result.id} character={result} />)}</div>
       <p className="mt-3 text-xs leading-relaxed text-muted">일지 충을 모티프로 한 조합이에요. 삼명통회도 충의 길흉을 일괄 판단하지 않으므로, 이 관계만으로 나쁜 궁합이라 단정하지 않아요. 시작 방식과 약속 기준을 먼저 맞춰보세요.</p>
     </section>
@@ -171,7 +172,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
         <SajuBirthForm label="친구 캐릭터와 상성 보기" onSubmit={input => { setFriend(calculateSaju(input)) }} />
         {friendCharacter && affinity ? <div className="mt-5 rounded-xl bg-cream-dark/50 p-4">
           <CharacterMatch character={friendCharacter} />
-          <p className="mt-3 text-sm font-bold">{affinity.kind === 'harmony' ? '서로 맞춰가는 찰떡 조합' : affinity.kind === 'tension' ? '다름을 알아가는 티격태격 조합' : affinity.kind === 'support' ? '서로 응원하는 조합' : '새로운 면을 발견하는 조합'}</p>
+          <p className="mt-3 text-sm font-bold">{affinity.kind === 'harmony' ? '육합으로 만난 친구' : affinity.kind === 'tension' ? '충으로 마주 보는 친구' : affinity.kind === 'support' ? '상생을 모티프로 한 친구' : '함께 알아가는 친구'}</p>
           <p className="mt-2 text-sm leading-relaxed">{affinity.reason}</p>
           <p className="mt-2 text-xs text-muted">두 사람의 일주 관계를 활용한 캐릭터 비교이며 종합 사주 궁합 판정은 아니에요.</p>
         </div> : null}

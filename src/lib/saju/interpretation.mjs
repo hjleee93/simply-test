@@ -5,7 +5,7 @@ export const INTERPRETATION_VERSION = 'classics-v1'
 // 原文의 관찰 규칙과 서비스가 쓴 현대적 비유를 분리한다.
 export const CLASSICAL_SOURCES = [
   { id: 'yuanhai-day', title: '연해자평 · 論日為主', url: 'https://zh.wikisource.org/wiki/淵海子平#論日為主', principle: '일간을 중심으로 다른 간지의 생극·음양 관계를 함께 살핀다.' },
-  { id: 'yuanhai-hidden', title: '연해자평 · 又地支藏遁歌', url: 'https://zh.wikisource.org/wiki/淵海子平#又地支藏遁歌', principle: '지지마다 지장간을 배속한다. 본 서비스는 본기와 나머지 지장간을 구분해 표시한다.' },
+  { id: 'yuanhai-hidden', title: '연해자평 · 又地支藏遁歌', url: 'https://zh.wikisource.org/wiki/淵海子平#又地支藏遁歌', principle: '지지마다 지장간을 배속한다. 본기는 대표 기운을 먼저 보여주는 표기이며 절입 후 날짜에 따른 사령을 계산한 값은 아니다.' },
   { id: 'ditiansui-stems', title: '적천수 · 天干論', url: 'https://zh.wikisource.org/wiki/滴天髓#天干論', principle: '열 천간의 서로 다른 물상을 캐릭터의 바탕 이미지로 참고한다.' },
   { id: 'sanming-seasons', title: '삼명통회 권2 · 論四時節氣', url: 'https://zh.wikisource.org/wiki/三命通會/卷二#论四时节气', principle: '태어난 절월의 계절 맥락을 확인한다. 계절 이름을 일간의 강약 점수로 바꾸지 않는다.' },
   { id: 'sanming-harmony', title: '삼명통회 권2 · 論支元六合', url: 'https://zh.wikisource.org/wiki/三命通會/卷二#论支元六合', principle: '자축·인해·묘술·진유·사신·오미의 육합 짝을 확인한다. 합화 성립이나 좋은 궁합을 자동 판정하지 않는다.' },
@@ -112,7 +112,7 @@ export function contextualInterpretation(reading) {
   return {
     ...basic, visible, branches: hidden,
     month: { branch: pillars[1][1], name: MONTHS[monthBranch][0], context: MONTHS[monthBranch][1], principalRole: monthPrincipal.role,
-      adaptation: TEN_GOD_PROFILES[monthPrincipal.role].trait + '을 계절 카드의 표현 재료로 더했어요. 월지 본기의 십성 하나로 격국이나 용신을 정하지 않아요.' },
+      adaptation: TEN_GOD_PROFILES[monthPrincipal.role].trait + '을 계절 카드의 표현 재료로 더했어요. 월지 본기의 십성 하나로 격국이나 용신을 정하지 않아요. 여기서 본기는 지지의 대표 기운이며, 절입 후 날짜에 따라 달리 살피는 사령(司令)을 계산한 값은 아니에요.' },
     rootPositions: roots.map(item => item.position),
     sources: [...basic.sources, 'sanming-seasons'],
     evidence: [

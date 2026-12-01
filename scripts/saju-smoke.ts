@@ -59,7 +59,7 @@ try {
     assert.equal(query.get('e'), '1.3.1.1.2')
     assert.deepEqual([...query.keys()].sort(), ['c', 'e', 'k', 'v'])
     assert.ok(await page.getByText('MBTI로 비유하면?', { exact: true }).isVisible())
-    assert.ok(await page.getByText('💕 상성 좋은 캐릭터', { exact: true }).isVisible())
+    assert.ok(await page.getByText('💕 호흡을 맞춰보는 친구 · 육합', { exact: true }).isVisible())
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'horizontal overflow')
     await page.screenshot({ path: 'test-results/saju-' + viewport.width + '.png', fullPage: true })
 
