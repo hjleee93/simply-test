@@ -172,3 +172,15 @@ test('no hour generates no time stem or hour hidden stems; counts never determin
   assert.ok(!('usefulGod' in result))
   assert.ok(!('strengthScore' in result))
 })
+
+import atlasBounds from '../src/lib/saju/atlas-bounds.json'
+test('original nonuniform atlas has sixty measured regions within the source image', () => {
+  assert.equal(atlasBounds.width, 1024)
+  assert.equal(atlasBounds.height, 1536)
+  assert.equal(atlasBounds.bounds.length, 60)
+  assert.deepEqual(atlasBounds.bounds[9], [500, 178, 157, 163])
+  for (const [x, y, width, height] of atlasBounds.bounds) {
+    assert.ok(x >= 0 && y >= 0 && width > 0 && height > 0)
+    assert.ok(x + width <= atlasBounds.width && y + height <= atlasBounds.height)
+  }
+})

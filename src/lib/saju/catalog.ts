@@ -82,7 +82,7 @@ export function createSajuResults(): TestResult[] {
       strengths: profile.strengths,
       blindSpots: profile.blindSpots,
       advice: profile.advice,
-      saju: { index, pillar: pillarForIndex(index), mbti: profile.mbtiAnalogy, atlasUrl: SAJU_ATLAS_URL, interpretationVersion: INTERPRETATION_VERSION, sourceIds: profile.sources, good: matches.good, tension: matches.tension },
+      saju: { index, pillar: pillarForIndex(index), mbti: profile.mbtiAnalogy, atlasUrl: SAJU_ATLAS_URL, atlasLayout: 'original', interpretationVersion: INTERPRETATION_VERSION, sourceIds: profile.sources, good: matches.good, tension: matches.tension },
     }
   })
 }

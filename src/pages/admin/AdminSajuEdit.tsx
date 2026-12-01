@@ -156,7 +156,13 @@ export default function AdminSajuEdit() {
         <AdminImageUpload label="60종 전체 시안 · 6열 × 10행" kind="thumbnail" testId={id}
           value={results[0]?.saju?.atlasUrl ?? ''}
           hint="기존 1024×1536 시안을 올리면 각 칸을 캐릭터에 연결해요. 개별 이미지를 등록한 캐릭터는 개별 이미지가 먼저 보여요."
-          onChange={url => setResults(current => current.map(result => ({ ...result, saju: { ...result.saju!, atlasUrl: url } })))} />
+          onChange={url => setResults(current => current.map(result => ({ ...result, saju: { ...result.saju!, atlasUrl: url, atlasLayout: 'original' } })))} />
+        <label className="text-sm sm:col-span-2">전체 시안 배치
+          <select className={field} value={results[0]?.saju?.atlasLayout ?? 'grid'} onChange={e => {
+            const layout = e.target.value as 'original' | 'grid'
+            setResults(current => current.map(result => ({ ...result, saju: { ...result.saju!, atlasLayout: layout } })))
+          }}><option value="original">기존 60종 시안 · 캐릭터별 실제 영역</option><option value="grid">새 균등 격자 시안 · 6열 × 10행</option></select>
+        </label>
         <div className="flex flex-wrap gap-3 text-sm sm:col-span-2">
           <label className="cursor-pointer rounded-lg border border-ink/20 bg-white p-2">개별 이미지 일괄 등록
             <input className="sr-only" type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy}

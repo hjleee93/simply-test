@@ -60,6 +60,7 @@ export type SajuCharacterData = {
   elementStories?: string[]
   /** 6열 x 10행 시안. 개별 이미지가 있으면 개별 이미지를 우선한다. */
   atlasUrl: string
+  atlasLayout?: 'original' | 'grid'
   good: number[]
   tension: number[]
 }

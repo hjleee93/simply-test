@@ -47,9 +47,9 @@ try {
     await page.getByRole('heading', { name: '빗방울 시인 닭', exact: true }).waitFor()
     await page.waitForFunction(() => [...document.images].every(image => image.complete && image.naturalWidth > 0))
     const atlas = await page.getByRole('img', { name: '빗방울 시인 닭', exact: true }).locator('img').evaluate((image: HTMLImageElement) => ({
-      src: image.currentSrc, width: image.naturalWidth, height: image.naturalHeight, left: image.style.left, top: image.style.top,
+      src: image.currentSrc, width: image.naturalWidth, height: image.naturalHeight, region: image.parentElement?.getAttribute('data-atlas-region'),
     }))
-    assert.deepEqual(atlas, { src: SAJU_ATLAS_URL, width: 1024, height: 1536, left: '-300%', top: '-100%' })
+    assert.deepEqual(atlas, { src: SAJU_ATLAS_URL, width: 1024, height: 1536, region: '500 178 157 163' })
     await page.getByText('어떤 근거로 풀이했나요?', { exact: true }).click()
     await page.getByRole('link', { name: '연해자평 · 論日為主', exact: true }).waitFor()
     assert.ok(await page.getByText('같은 일주에도 더해지는 나만의 맥락', { exact: true }).isVisible())
