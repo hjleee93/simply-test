@@ -111,6 +111,23 @@ try {
     assert.ok(await page.getByRole('heading', { name: '지금 내 일상에 맞춰 읽으면', exact: true }).isVisible())
     assert.ok(await page.getByText('직접 선택한 상황: 직장인 · 결혼·동반 생활 중 · 일·취업·이직', { exact: true }).isVisible())
     assert.ok(await page.getByText('💕 호흡을 맞춰보는 친구 · 육합', { exact: true }).isVisible())
+    const harmonyFriends = page.getByRole('region', { name: '호흡을 맞춰보는 친구', exact: true })
+    const tensionFriends = page.getByRole('region', { name: '다른 리듬을 가진 친구', exact: true })
+    for (const section of [harmonyFriends, tensionFriends]) {
+      assert.equal(await section.getByRole('article').count(), 2)
+      for (const card of await section.getByRole('article').all()) {
+        assert.ok(await card.getByRole('heading', { name: '🤝 함께하면 잘 맞는 점', exact: true }).isVisible())
+        assert.ok(await card.getByRole('heading', { name: '💭 엇갈릴 수 있는 순간', exact: true }).isVisible())
+        assert.ok(await card.getByText('내가 친구에게', { exact: true }).isVisible())
+        assert.ok(await card.getByText('친구가 나에게', { exact: true }).isVisible())
+      }
+    }
+    const friendCard = harmonyFriends.getByRole('article').first()
+    await friendCard.getByText('둘이 해볼 미션과 이 조합의 기준', { exact: true }).click()
+    assert.ok(await friendCard.getByText('생활 장면과 대화법은', { exact: false }).isVisible())
+    await friendCard.getByText('둘이 해볼 미션과 이 조합의 기준', { exact: true }).click()
+    await friendCard.screenshot({ path: 'test-results/saju-friend-' + viewport.width + '.png' })
+    await tensionFriends.getByRole('article').first().screenshot({ path: 'test-results/saju-tension-' + viewport.width + '.png' })
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'horizontal overflow')
     await page.screenshot({ path: 'test-results/saju-' + viewport.width + '.png', fullPage: true })
 
@@ -119,6 +136,7 @@ try {
     assert.equal(await daily.locator('p').first().innerText(), dailyTitle, 'daily card stays the same after reopening the result link')
     assert.ok(await page.getByText('공유 카드에는 출생정보와 사주 원국을 담지 않아요.', { exact: false }).isVisible())
     assert.equal(await page.getByRole('heading', { name: '지금 내 일상에 맞춰 읽으면', exact: true }).count(), 0)
+    assert.equal(await harmonyFriends.getByRole('article').count(), 2, 'shared result links preserve detailed friend cards')
 
     await page.getByRole('button', { name: '친구의 사주 캐릭터와 비교하기', exact: true }).click()
     const form = page.locator('form')
@@ -129,6 +147,7 @@ try {
     await form.getByLabel('성별', { exact: true }).selectOption('male')
     await form.getByRole('button', { name: '친구 캐릭터와 상성 보기', exact: true }).click()
     await page.getByText('두 사람의 일주 관계를 활용한 캐릭터 비교이며 종합 사주 궁합 판정은 아니에요.', { exact: true }).waitFor()
+    assert.equal(await page.getByRole('article').count(), 5, 'entered friend also receives a detailed relationship card')
 
     await page.getByRole('button', { name: '다른 생년월일로 다시 보기', exact: true }).click()
     await page.getByLabel('년', { exact: true }).fill('1986')
