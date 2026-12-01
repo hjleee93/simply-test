@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import type { TestDefinition, TestResult } from '../../types/test'
 import { calculateSaju, characterAffinity, decodeReading, ELEMENTS, encodeReading, pillarName } from '../../lib/saju/engine.mjs'
 import type { BirthInput, ReadingCard, SajuReading } from '../../lib/saju/engine.mjs'
-import { ELEMENT_COLORS, ELEMENT_STORIES, MODIFIERS } from '../../lib/saju/catalog'
+import { ELEMENT_COLORS } from '../../lib/saju/catalog'
+import { basicInterpretation, contextualInterpretation, CLASSICAL_SOURCES } from '../../lib/saju/interpretation.mjs'
 import { ui } from '../../lib/ui'
 import ResultShareActions from '../ResultShareActions'
 import SajuAvatar from './SajuAvatar'
@@ -41,23 +42,24 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
     <div className="mb-6 text-center">
       <p className="mb-2 text-xs font-bold tracking-widest text-muted">나의 사주 캐릭터</p>
       <h1 className={ui.pageTitle}>{test.title}</h1>
-      <p className="mt-3 text-sm leading-relaxed text-muted">태어난 순간의 사주를 귀여운 캐릭터로 만나보세요.<br />60일주 캐릭터에 나만의 오행 분위기를 더해요.</p>
+      <p className="mt-3 text-sm leading-relaxed text-muted">태어난 순간의 사주를 귀여운 캐릭터로 만나보세요.<br />일간·일지의 관계와 태어난 계절을 함께 살펴요.</p>
     </div>
     {invalidSharedLink ? <p role="alert" className="mb-4 text-sm text-accent">공유 주소가 올바르지 않아요. 내 정보로 다시 시작해주세요.</p> : null}
     <SajuBirthForm onSubmit={submit} />
   </div>
 
   const dominant = reading.dominant
-  const modifier = dominant === null ? '여러 빛을 품은' : (character.saju.modifiers?.[dominant] || MODIFIERS[dominant])
+  const basic = basicInterpretation(reading.characterIndex)
+  const modifier = basic.tag
   const background = dominant === null ? '#f4ede3' : ELEMENT_COLORS[dominant]
   const full = 'pillars' in reading ? reading : null
-  const getMatches = (indexes: number[], tension = false) => [...indexes]
-    .sort((a, b) => (reading.counts[Math.floor((a % 10) / 2)] - reading.counts[Math.floor((b % 10) / 2)]) * (tension ? -1 : 1))
+  const context = full ? contextualInterpretation(full) : null
+  const getMatches = (indexes: number[]) => [...indexes]
     .slice(0, 2)
     .map(index => test.results.find(result => result.saju?.index === index))
     .filter((result): result is TestResult => Boolean(result))
   const good = getMatches(character.saju.good)
-  const tension = getMatches(character.saju.tension, true)
+  const tension = getMatches(character.saju.tension)
   const friendCharacter = friend ? test.results.find(result => result.saju?.index === friend.characterIndex) : undefined
   const affinity = friend ? characterAffinity(reading.characterIndex, friend.characterIndex) : null
 
@@ -68,7 +70,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
       <h1 className="mt-1 text-2xl font-bold">{character.title}</h1>
       <div className="my-4"><SajuAvatar key={character.id} character={character} /></div>
       <span className="inline-block rounded-full bg-white/80 px-3 py-1 text-xs font-bold">{character.keyword}</span>
-      <p className="mx-auto mt-4 max-w-[300px] text-base font-bold leading-relaxed">{character.oneLiner || character.description}</p>
+      <p className="mx-auto mt-4 max-w-[300px] text-base font-bold leading-relaxed">{character.oneLiner || basic.oneLiner}</p>
       <p className="mt-5 text-xs font-bold text-muted">심플리테스트 · Simply Test</p>
     </div>
 
@@ -82,16 +84,14 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
           <p className="text-xs">{element}</p><p className="mt-1 text-xl font-bold">{reading.counts[index]}</p>
         </div>)}
       </div>
-      <p className="mt-3 text-sm leading-relaxed">{dominant === null
-        ? '가장 많은 오행이 둘 이상이라 여러 분위기가 함께 드러나는 캐릭터로 표현했어요.'
-        : (character.saju.elementStories?.[dominant] || ELEMENT_STORIES[dominant])}</p>
-      <p className="mt-2 text-xs leading-relaxed text-muted">천간·지지 {reading.knownTime ? '8' : '6'}글자의 표면 오행 개수예요. 지장간·계절 가중치나 용신 판정은 포함하지 않아요.</p>
+      <p className="mt-3 text-sm leading-relaxed">오행 개수는 분포를 살펴보는 자료예요. 가장 많은 오행으로 성격을 정하거나, 적은 오행을 용신으로 지정하지 않아요.</p>
+      <p className="mt-2 text-xs leading-relaxed text-muted">천간·지지 {reading.knownTime ? '8' : '6'}글자의 표면 오행 개수예요. 아래 지장간·월령 설명과 구분하며 강약 점수로 사용하지 않아요.</p>
     </section>
 
     <section className={ui.sticker}>
       <h2 className="mb-2 font-bold">이 캐릭터가 나온 이유</h2>
-      <p className="whitespace-pre-line text-sm leading-relaxed">{character.description}</p>
-      <p className="mt-3 text-sm leading-relaxed">기본 캐릭터는 {character.keyword}, 앞에 붙은 분위기는 전체 오행 분포에서 연결했어요. 캐릭터 이름과 성격 설명은 심플리테스트의 창작 해석이에요.</p>
+      <p className="whitespace-pre-line text-sm leading-relaxed">{basic.description}</p>
+      <p className="mt-3 text-sm leading-relaxed">기본 그림은 {character.keyword}에 연결하고, 수식어는 일지 본기의 {basic.principalRole} 관계에서 골랐어요. 고전의 관계 분류를 현대적인 캐릭터 표현으로 각색한 결과예요.</p>
       {full ? <>
         <div className="mt-4 grid grid-cols-4 gap-2 text-center">
           {['연주', '월주', '일주', '시주'].map((name, index) => <div key={name} className="rounded-xl bg-cream-dark/50 py-3">
@@ -105,25 +105,62 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
       </> : <p className="mt-3 text-xs text-muted">공유 카드에는 출생정보와 사주 원국을 담지 않아요. 본인 정보로 계산하면 자세한 내용을 확인할 수 있어요.</p>}
     </section>
 
-    {character.strengths?.length ? <section className={ui.sticker}><h2 className="mb-2 font-bold">캐릭터가 가진 장점</h2>
-      <ul className="space-y-2 text-sm">{character.strengths.map(item => <li key={item}>✦ {item}</li>)}</ul>
-      {character.advice ? <p className="mt-3 text-sm leading-relaxed">{character.advice}</p> : null}
+    <section className={ui.sticker}>
+      <h2 className="mb-2 font-bold">캐릭터가 가진 장점</h2>
+      <ul className="space-y-2 text-sm">{basic.strengths.map(item => <li key={item}>✦ {item}</li>)}</ul>
+      <h3 className="mb-2 mt-4 text-sm font-bold">함께 챙겨볼 점</h3>
+      <ul className="space-y-2 text-sm">{basic.blindSpots.map(item => <li key={item}>· {item}</li>)}</ul>
+      <p className="mt-3 text-sm leading-relaxed">{basic.advice}</p>
+      <p className="mt-3 text-xs text-muted">물상과 십성 관계를 바탕으로 작성한 현대적 비유이며, 고전 원문의 성격 판정을 그대로 옮긴 문장은 아니에요.</p>
+    </section>
+
+    {character.description.trim() !== basic.description ? <section className={ui.sticker}>
+      <h2 className="mb-2 font-bold">덧붙인 캐릭터 이야기</h2>
+      <p className="whitespace-pre-line text-sm leading-relaxed">{character.description}</p>
+      <p className="mt-2 text-xs text-muted">운영자가 덧붙인 창작 이야기이며 위 고전 원문에서 계산한 사실과 구분해요.</p>
     </section> : null}
+
+    {context ? <section className={ui.sticker}>
+      <h2 className="mb-3 font-bold">같은 일주에도 더해지는 나만의 맥락</h2>
+      <p className="text-sm font-bold">태어난 계절: {context.month.name} · 월지 {context.month.branch}</p>
+      <p className="mt-2 text-sm leading-relaxed">{context.month.context}를 함께 살펴요. 월지 본기를 일간과 비교하면 {context.month.principalRole} 관계예요.</p>
+      <p className="mt-2 text-sm leading-relaxed">{context.month.adaptation}</p>
+      <h3 className="mb-2 mt-4 text-sm font-bold">천간에 드러난 십성</h3>
+      <ul className="space-y-2 text-sm">{context.visible.map(item => <li key={item.position}>{item.position} {item.stem} → {item.role}</li>)}</ul>
+      <h3 className="mb-2 mt-4 text-sm font-bold">지지 안의 지장간</h3>
+      <ul className="space-y-2 text-xs leading-relaxed">{context.branches.map(item => <li key={item.position}>
+        {item.position} {item.branch}: {item.stems.map(value => value.stem + '(' + value.role + (value.principal ? '·본기' : '') + ')').join(' · ')}
+      </li>)}</ul>
+      <p className="mt-3 text-xs leading-relaxed text-muted">일간과 같은 오행의 지장간이 확인되는 자리: {context.rootPositions.join('·') || '없음'}. 이 유무만으로 신강·신약이나 용신을 판정하지 않아요.</p>
+      {full?.warnings.some(warning => warning.includes('절기')) ? <p className="mt-2 text-xs font-bold text-accent">시간 미상의 절기 경계일이므로 월령과 관련 십성은 잠정값이에요.</p> : null}
+    </section> : null}
+
+    <details className={ui.sticker}>
+      <summary className="cursor-pointer text-sm font-bold">어떤 근거로 풀이했나요?</summary>
+      <p className="mt-3 text-sm leading-relaxed">일간 {basic.dayStem}({basic.polarity}의 {basic.element}) · 일지 {basic.dayPillar[1]}의 본기 {basic.hidden[0].stem} → {basic.principalRole}</p>
+      <p className="mt-2 text-xs text-muted">적천수의 참고 구절: 「{basic.classicalPhrase}」. 물상에서 캐릭터 성향으로 옮긴 부분은 서비스의 각색이에요.</p>
+      {context ? <ul className="mt-3 space-y-2 text-xs">{context.evidence.map(item => <li key={item.rule}>{item.observed}</li>)}</ul> : null}
+      <ul className="mt-4 space-y-3">{CLASSICAL_SOURCES.filter(source => (context?.sources ?? basic.sources).includes(source.id) || source.id.startsWith('sanming-harmony') || source.id.startsWith('sanming-clash')).map(source => <li key={source.id}>
+        <a href={source.url} target="_blank" rel="noreferrer" className="text-sm font-bold underline">{source.title}</a>
+        <p className="mt-1 text-xs leading-relaxed text-muted">{source.principle}</p>
+      </li>)}</ul>
+      <p className="mt-4 text-xs leading-relaxed text-muted">공개 전사본의 해당 장을 참고했어요. 모든 고전·현대 서적을 완독하거나 전문가 감수를 받았다는 뜻은 아니에요. 격국·용신·병약의 자동 판정은 포함하지 않아요.</p>
+    </details>
 
     <section className="rounded-2xl bg-[#edf4e8] p-4">
       <h2 className="mb-3 font-bold">💕 상성 좋은 캐릭터</h2>
       <div className="grid grid-cols-2 gap-3">{good.map(result => <CharacterMatch key={result.id} character={result} />)}</div>
-      <p className="mt-3 text-xs leading-relaxed text-muted">캐릭터별로 정한 대표 조합이에요. 기본 후보는 일지 육합을 참고했어요. 내 오행 분포에 적게 나타난 기운의 캐릭터를 먼저 보여줘요.</p>
+      <p className="mt-3 text-xs leading-relaxed text-muted">일지 육합을 참고한 캐릭터 조합 중 일부예요. 표시 순서는 궁합 순위가 아니며, 오행이 적다고 상대가 나를 보완한다고 판정하지 않아요.</p>
     </section>
     <section className="rounded-2xl bg-[#fff0e7] p-4">
       <h2 className="mb-3 font-bold">⚡ 티격태격할 수 있는 캐릭터</h2>
       <div className="grid grid-cols-2 gap-3">{tension.map(result => <CharacterMatch key={result.id} character={result} />)}</div>
-      <p className="mt-3 text-xs leading-relaxed text-muted">일지 충을 모티프로 한 조합이에요. 다르다고 나쁜 관계라는 뜻은 아니에요. 시작 방식과 약속 기준을 먼저 맞춰보세요.</p>
+      <p className="mt-3 text-xs leading-relaxed text-muted">일지 충을 모티프로 한 조합이에요. 삼명통회도 충의 길흉을 일괄 판단하지 않으므로, 이 관계만으로 나쁜 궁합이라 단정하지 않아요. 시작 방식과 약속 기준을 먼저 맞춰보세요.</p>
     </section>
 
     <section className={ui.sticker}>
       <h2 className="font-bold">MBTI로 비유하면?</h2><p className="mt-3 text-3xl font-bold">{character.saju.mbti} 느낌</p>
-      <p className="mt-2 text-xs leading-relaxed text-muted">캐릭터의 창작 성격을 MBTI에 비유한 표현이에요. 생년월일로 실제 MBTI를 판정한 결과가 아니에요.</p>
+      <p className="mt-2 text-xs leading-relaxed text-muted">{character.saju.mbti === basic.mbtiAnalogy ? basic.mbtiReason : '운영자가 캐릭터에 붙인 창작 비유예요. 명리 고전의 MBTI 대응표나 실제 성격 검사 결과가 아니에요.'}</p>
     </section>
 
     <section className={ui.sticker}>

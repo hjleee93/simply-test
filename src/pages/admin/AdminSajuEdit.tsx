@@ -5,8 +5,8 @@ import AdminImageUpload from '../../components/AdminImageUpload'
 import SajuAvatar from '../../components/saju/SajuAvatar'
 import SajuExperience from '../../components/saju/SajuExperience'
 import { fetchAdminTest, upsertAdminTest } from '../../lib/adminTests'
-import { createSajuResults, ELEMENT_STORIES, MODIFIERS, SAJU_DESCRIPTION, SAJU_TEST_ID, SAJU_TITLE, validateSajuResults } from '../../lib/saju/catalog'
-import { ELEMENTS } from '../../lib/saju/engine.mjs'
+import { createSajuResults, SAJU_ATLAS_URL, SAJU_DESCRIPTION, SAJU_TEST_ID, SAJU_TITLE, validateSajuResults } from '../../lib/saju/catalog'
+import { basicInterpretation, CLASSICAL_SOURCES, INTERPRETATION_VERSION } from '../../lib/saju/interpretation.mjs'
 import { uploadAdminImage } from '../../lib/uploadAdminImage'
 import { ui } from '../../lib/ui'
 import type { TestDefinition, TestResult } from '../../types/test'
@@ -22,7 +22,7 @@ export default function AdminSajuEdit() {
   const [results, setResults] = useState<TestResult[]>(createSajuResults)
   const [title, setTitle] = useState(SAJU_TITLE)
   const [description, setDescription] = useState(SAJU_DESCRIPTION)
-  const [thumbnail, setThumbnail] = useState('adapted')
+  const [thumbnail, setThumbnail] = useState(SAJU_ATLAS_URL)
   const [ogImage, setOgImage] = useState('')
   const [ogSize, setOgSize] = useState<{ width: number | null; height: number | null }>({ width: null, height: null })
   const [publishAt, setPublishAt] = useState('2099-01-01T00:00')
@@ -55,11 +55,22 @@ export default function AdminSajuEdit() {
   const selected = results.find(result => result.saju?.index === selectedIndex)
   const filtered = useMemo(() => results.filter(result =>
     [result.title, result.keyword, result.saju?.pillar, result.id].join(' ').includes(query.trim())), [results, query])
+  const selectedProfile = basicInterpretation(selectedIndex)
   const readyCount = results.filter(result => result.characterImage?.trim() || result.saju?.atlasUrl?.trim()).length
   const test: TestDefinition = { id, title, description, category: 'self', resultTemplate: 'saju', scoringMode: 'pattern', questions: [], results }
 
   function updateSelected(patch: Partial<TestResult>) {
     setResults(current => current.map(result => result.saju?.index === selectedIndex ? { ...result, ...patch } : result))
+  }
+
+  function refreshInterpretations() {
+    setResults(current => current.map(result => {
+      const profile = basicInterpretation(result.saju!.index)
+      return { ...result, description: profile.description, oneLiner: profile.oneLiner,
+        strengths: profile.strengths, blindSpots: profile.blindSpots, advice: profile.advice,
+        saju: { ...result.saju!, interpretationVersion: INTERPRETATION_VERSION, sourceIds: profile.sources, mbti: profile.mbtiAnalogy } }
+    }))
+    setMessage('이름·이미지·상성 후보를 유지하고 60종 해석 초안을 갱신했어요. 저장해야 반영돼요.')
   }
 
   async function save() {
@@ -152,6 +163,7 @@ export default function AdminSajuEdit() {
               onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void importImages(files).catch(err => setError(String(err.message))) }} /></label>
           <label className="cursor-pointer rounded-lg border border-ink/20 bg-white p-2">캐릭터 JSON 가져오기
             <input className="sr-only" type="file" accept="application/json" onChange={e => { void importJson(e.target.files?.[0]); e.target.value = '' }} /></label>
+          <button type="button" onClick={refreshInterpretations} className="rounded-lg border border-ink/20 bg-white p-2">60종 해석 초안 다시 채우기</button>
           <button type="button" onClick={exportJson} className="rounded-lg border border-ink/20 bg-white p-2">JSON 내보내기</button>
         </div>
       </section>
@@ -172,26 +184,27 @@ export default function AdminSajuEdit() {
           <SajuAvatar key={selected.id} character={selected} />
           <label className="block text-sm">캐릭터 이름<input className={field} value={selected.title} onChange={e => updateSelected({ title: e.target.value })} /></label>
           <label className="block text-sm">한 줄 소개<input className={field} value={selected.oneLiner ?? ''} onChange={e => updateSelected({ oneLiner: e.target.value })} /></label>
-          <label className="block text-sm">성격 설명<textarea rows={4} className={field} value={selected.description} onChange={e => updateSelected({ description: e.target.value })} /></label>
-          <label className="block text-sm">장점 · 한 줄에 하나<textarea rows={3} className={field} value={(selected.strengths ?? []).join('\n')} onChange={e => updateSelected({ strengths: e.target.value.split('\n') })} /></label>
-          <label className="block text-sm">한마디 조언<textarea rows={2} className={field} value={selected.advice ?? ''} onChange={e => updateSelected({ advice: e.target.value })} /></label>
+          <label className="block text-sm">별도로 덧붙일 캐릭터 이야기<textarea rows={4} className={field} value={selected.description} onChange={e => updateSelected({ description: e.target.value })} /></label>
+          <label className="block text-sm">추가 장점 · 한 줄에 하나<textarea rows={3} className={field} value={(selected.strengths ?? []).join('\n')} onChange={e => updateSelected({ strengths: e.target.value.split('\n') })} /></label>
+          <label className="block text-sm">추가 조언<textarea rows={2} className={field} value={selected.advice ?? ''} onChange={e => updateSelected({ advice: e.target.value })} /></label>
           <label className="block text-sm">MBTI 비유<input maxLength={4} className={field} value={selected.saju.mbti}
             onChange={e => updateSelected({ saju: { ...selected.saju!, mbti: e.target.value.toUpperCase() } })} /></label>
           <p className="text-xs text-muted">MBTI는 창작 캐릭터 성격의 비유이며 실제 검사 결과가 아니에요.</p>
           <details className="rounded-xl bg-cream-dark/30 p-3">
-            <summary className="cursor-pointer text-sm font-bold">오행별 세부 해석 · 5가지</summary>
-            <p className="mt-2 text-xs text-muted">같은 일주도 전체 사주의 최다 오행에 따라 다른 수식어와 설명을 보여줘요.</p>
-            {ELEMENTS.map((element, elementIndex) => <div key={element} className="mt-4 space-y-2">
-              <label className="block text-xs">{element} 분위기 수식어<input className={field}
-                value={(selected.saju!.modifiers ?? MODIFIERS)[elementIndex]}
-                onChange={e => updateSelected({ saju: { ...selected.saju!, modifiers:
-                  (selected.saju!.modifiers ?? MODIFIERS).map((value, index) => index === elementIndex ? e.target.value : value) } })} /></label>
-              <label className="block text-xs">{element} 분위기 설명<textarea rows={3} className={field}
-                value={(selected.saju!.elementStories ?? ELEMENT_STORIES)[elementIndex]}
-                onChange={e => updateSelected({ saju: { ...selected.saju!, elementStories:
-                  (selected.saju!.elementStories ?? ELEMENT_STORIES).map((value, index) => index === elementIndex ? e.target.value : value) } })} /></label>
-            </div>)}
+            <summary className="cursor-pointer text-sm font-bold">계산된 해석 근거 · 편집 불가</summary>
+            <p className="mt-3 text-sm">일간 {selectedProfile.dayStem} · {selectedProfile.polarity}의 {selectedProfile.element}</p>
+            <p className="mt-2 text-sm">일지 본기 {selectedProfile.hidden[0].stem} → {selectedProfile.principalRole}</p>
+            <p className="mt-2 text-xs">적천수 참고 구절: {selectedProfile.classicalPhrase}</p>
+            <ul className="mt-3 space-y-2 text-xs">{CLASSICAL_SOURCES.filter(source => selectedProfile.sources.includes(source.id)).map(source =>
+              <li key={source.id}><a href={source.url} target="_blank" rel="noreferrer" className="underline">{source.title}</a></li>)}</ul>
+            <p className="mt-3 text-xs text-muted">공개 결과의 원리 설명은 계산값에서 만들어요. 이름·그림·별도 캐릭터 이야기는 창작 콘텐츠로 구분해요.</p>
           </details>
+          <button type="button" className={ui.btnSecondary} onClick={() => updateSelected({
+            description: selectedProfile.description, oneLiner: selectedProfile.oneLiner,
+            strengths: selectedProfile.strengths, blindSpots: selectedProfile.blindSpots, advice: selectedProfile.advice,
+            saju: { ...selected.saju!, interpretationVersion: INTERPRETATION_VERSION, sourceIds: selectedProfile.sources, mbti: selectedProfile.mbtiAnalogy },
+          })}>선택한 캐릭터를 근거 기반 초안으로 갱신</button>
+          {selected.saju.interpretationVersion !== INTERPRETATION_VERSION ? <p className="text-xs font-bold text-accent">이전 창작 초안이에요. 공개 전에 근거 기반 초안으로 갱신해주세요.</p> : null}
           <label className="block text-sm">상성 좋은 캐릭터 번호 · 쉼표로 구분<input className={field}
             key={selected.id + '-good'} defaultValue={selected.saju.good.map(index => index + 1).join(',')}
             onBlur={e => updateSelected({ saju: { ...selected.saju!, good: e.target.value.split(',').map(value => value.trim()).filter(Boolean).map(value => Number(value) - 1) } })} /></label>

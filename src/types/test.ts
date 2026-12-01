@@ -53,6 +53,9 @@ export type SajuCharacterData = {
   index: number
   pillar: string
   mbti: string
+  interpretationVersion?: string
+  sourceIds?: string[]
+  /** 구형 데이터 호환용. 오행 개수를 성격 판정에 사용하지 않는다. */
   modifiers?: string[]
   elementStories?: string[]
   /** 6열 x 10행 시안. 개별 이미지가 있으면 개별 이미지를 우선한다. */

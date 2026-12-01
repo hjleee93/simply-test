@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
 const { chromium } = await import(process.env.SAJU_PLAYWRIGHT_MODULE || 'playwright')
-import { createSajuResults, SAJU_DESCRIPTION, SAJU_TEST_ID, SAJU_TITLE } from '../src/lib/saju/catalog'
+import { createSajuResults, SAJU_ATLAS_URL, SAJU_DESCRIPTION, SAJU_TEST_ID, SAJU_TITLE } from '../src/lib/saju/catalog'
 
 const base = 'http://127.0.0.1:4173'
-const results = createSajuResults().map(result => ({ ...result, characterImage: '/brand-logo.png' }))
+const results = createSajuResults()
 const row = {
   id: SAJU_TEST_ID, title: SAJU_TITLE, description: SAJU_DESCRIPTION, category: 'self',
   character: 'adapted', scoring_mode: 'pattern', result_template: 'saju', requires_gender: true,
@@ -30,6 +30,7 @@ try {
     await context.route('**/*', async route => {
       const url = new URL(route.request().url())
       if (url.pathname === '/rest/v1/tests') return route.fulfill({ json: [row] })
+      if (url.href === SAJU_ATLAS_URL) return route.continue()
       if (url.origin !== base) return route.abort()
       return route.continue()
     })
@@ -44,6 +45,14 @@ try {
     await page.getByLabel('성별', { exact: true }).selectOption('female')
     await page.getByRole('button', { name: '나의 사주 캐릭터 만나기', exact: true }).click()
     await page.getByRole('heading', { name: '빗방울 시인 닭', exact: true }).waitFor()
+    await page.waitForFunction(() => [...document.images].every(image => image.complete && image.naturalWidth > 0))
+    const atlas = await page.getByRole('img', { name: '빗방울 시인 닭', exact: true }).locator('img').evaluate((image: HTMLImageElement) => ({
+      src: image.currentSrc, width: image.naturalWidth, height: image.naturalHeight, left: image.style.left, top: image.style.top,
+    }))
+    assert.deepEqual(atlas, { src: SAJU_ATLAS_URL, width: 1024, height: 1536, left: '-300%', top: '-100%' })
+    await page.getByText('어떤 근거로 풀이했나요?', { exact: true }).click()
+    await page.getByRole('link', { name: '연해자평 · 論日為主', exact: true }).waitFor()
+    assert.ok(await page.getByText('같은 일주에도 더해지는 나만의 맥락', { exact: true }).isVisible())
     let query = new URL(page.url()).searchParams
     assert.equal(query.get('c'), '9')
     assert.equal(query.get('k'), '1')
