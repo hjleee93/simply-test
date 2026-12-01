@@ -87,8 +87,8 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
     {!preview ? <ResultShareActions shareRef={shareRef} thresholdPercent={0} resultTitle={character.title}
       shareText={modifier + ' ' + character.title + ' · ' + character.keyword} shareTitle={test.title} testId={test.id} resultId={character.id} /> : null}
 
-    <SajuDaily key={character.id + reading.counts.join('.')} reading={reading} preview={preview} />
-    <SajuElements key={character.id + reading.counts.join('.')} reading={reading} />
+    <SajuDaily key={'daily-' + character.id + reading.counts.join('.')} reading={reading} preview={preview} />
+    <SajuElements key={'elements-' + character.id + reading.counts.join('.')} reading={reading} />
 
     <section className={ui.sticker}>
       <h2 className="mb-2 font-bold">이 캐릭터가 나온 이유</h2>

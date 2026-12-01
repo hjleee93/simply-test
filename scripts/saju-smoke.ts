@@ -142,6 +142,8 @@ try {
     assert.equal(query.get('k'), '0')
     assert.equal(await page.getByRole('heading', { name: '지금 내 일상에 맞춰 읽으면', exact: true }).count(), 0)
     assert.equal(query.get('e')!.split('.').map(Number).reduce((a, b) => a + b, 0), 6)
+    assert.equal(await daily.count(), 1, 'recalculating a different profile must leave exactly one daily card')
+    assert.equal(await equipment.count(), 1, 'recalculating a different profile must leave exactly one equipment card')
     await page.clock.pauseAt(new Date('2026-12-01T14:59:59Z'))
     await daily.getByText('12월 1일 · 한국시간', { exact: true }).waitFor()
     await page.clock.runFor(2000)
