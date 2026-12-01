@@ -198,7 +198,7 @@ export default function ResultView({
           ) : null}
           {analysis.map((block, index) => (
             <ResultBlockView
-              key={`${block.kind}-${block.kind === 'note' ? block.text : block.title ?? index}`}
+              key={`${block.kind}-${block.title ?? index}`}
               block={block}
               tone={header.tone}
             />
