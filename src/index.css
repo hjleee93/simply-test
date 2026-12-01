@@ -169,13 +169,12 @@
   background-size: 18px 18px;
 }
 
-.saju-equip-pop { animation: saju-equip-pop 420ms ease-out both; }
+.saju-equip-pop { animation: saju-equip-pop 420ms ease-out; }
 .saju-mission-cheer { animation: saju-mission-cheer 650ms ease-in-out both; }
 
 @keyframes saju-equip-pop {
   0% { opacity: 0.6; transform: scale(0.94); }
   65% { opacity: 1; transform: scale(1.03); }
-  100% { transform: scale(1); }
 }
 
 @keyframes saju-mission-cheer {
