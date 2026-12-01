@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { TestDefinition, TestResult } from '../../types/test'
-import { calculateSaju, characterAffinity, decodeReading, ELEMENTS, encodeReading, pillarName } from '../../lib/saju/engine.mjs'
+import { calculateSaju, characterAffinity, decodeReading, ELEMENTS, encodeReading } from '../../lib/saju/engine.mjs'
 import type { BirthInput, ReadingCard, SajuReading } from '../../lib/saju/engine.mjs'
 import { ELEMENT_COLORS } from '../../lib/saju/catalog'
 import { basicInterpretation, contextualInterpretation, compareChartContext, CLASSICAL_SOURCES } from '../../lib/saju/interpretation.mjs'
@@ -10,6 +10,7 @@ import ResultShareActions from '../ResultShareActions'
 import SajuAvatar from './SajuAvatar'
 import SajuBirthForm from './SajuBirthForm'
 import SajuMbti from './SajuMbti'
+import SajuReadingGuide from './SajuReadingGuide'
 import { lifeContextStory } from '../../lib/saju/life-context.mjs'
 import type { LifeContext } from '../../lib/saju/life-context.mjs'
 
@@ -46,7 +47,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
     <div className="mb-6 text-center">
       <p className="mb-2 text-xs font-bold tracking-widest text-muted">나의 사주 캐릭터</p>
       <h1 className={ui.pageTitle}>{test.title}</h1>
-      <p className="mt-3 text-sm leading-relaxed text-muted">태어난 순간의 사주를 귀여운 캐릭터로 만나보세요.<br />일간·일지의 관계와 태어난 계절을 함께 살펴요.</p>
+      <p className="mt-3 text-sm leading-relaxed text-muted">태어난 순간의 사주를 귀여운 캐릭터로 만나보세요.<br />태어난 날로 기본 캐릭터를 찾고, 계절과 시간으로 이야기를 더해요.</p>
     </div>
     {invalidSharedLink ? <p role="alert" className="mb-4 text-sm text-accent">공유 주소가 올바르지 않아요. 내 정보로 다시 시작해주세요.</p> : null}
     <SajuBirthForm onSubmit={submit} collectContext />
@@ -86,30 +87,18 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
 
     <section className={ui.sticker}>
       <h2 className="mb-3 font-bold">내 사주에 담긴 다섯 가지 기운</h2>
+      <p className="mb-3 text-sm leading-relaxed">사주 글자를 나무(목)·불(화)·흙(토)·금속(금)·물(수)로 나눠 세어봤어요. 이 다섯 가지 분류를 ‘오행’이라고 해요.</p>
       <div className="grid grid-cols-5 gap-2 text-center">
         {ELEMENTS.map((element, index) => <div key={element} className="rounded-xl px-1 py-3" style={{ backgroundColor: ELEMENT_COLORS[index] }}>
           <p className="text-xs">{element}</p><p className="mt-1 text-xl font-bold">{reading.counts[index]}</p>
         </div>)}
       </div>
-      <p className="mt-3 text-sm leading-relaxed">오행 개수는 분포를 살펴보는 자료예요. 가장 많은 오행으로 성격을 정하거나, 적은 오행을 용신으로 지정하지 않아요.</p>
-      <p className="mt-2 text-xs leading-relaxed text-muted">천간·지지 {reading.knownTime ? '8' : '6'}글자의 표면 오행 개수예요. 아래 지장간·월령 설명과 구분하며 강약 점수로 사용하지 않아요.</p>
+      <p className="mt-3 text-xs leading-relaxed text-muted">{reading.knownTime ? '여덟' : '시간을 제외한 여섯'} 글자에 나타난 개수예요. 많다고 장점, 적다고 단점인 것은 아니에요. 개수만으로 성격이나 나에게 필요한 기운을 결정하지 않아요.</p>
     </section>
 
     <section className={ui.sticker}>
       <h2 className="mb-2 font-bold">이 캐릭터가 나온 이유</h2>
-      <p className="whitespace-pre-line text-sm leading-relaxed">{basic.description}</p>
-      <p className="mt-3 text-sm leading-relaxed">기본 그림은 {character.keyword}에 연결하고, 수식어는 일지 본기의 {basic.principalRole} 관계에서 골랐어요. 고전의 관계 분류를 현대적인 캐릭터 표현으로 각색한 결과예요.</p>
-      {full ? <>
-        <div className="mt-4 grid grid-cols-4 gap-2 text-center">
-          {['연주', '월주', '일주', '시주'].map((name, index) => <div key={name} className="rounded-xl bg-cream-dark/50 py-3">
-            <p className="text-xs text-muted">{name}</p><p className="mt-1 font-bold">{full.pillars[index] ? pillarName(full.pillars[index]!) : '미상'}</p>
-            <p className="text-xs text-muted">{full.pillars[index] || '—'}</p>
-          </div>)}
-        </div>
-        <p className="mt-3 text-xs text-muted">한국 표준시 · {full.dayBoundary === 'midnight' ? '00시 일주 변경 · 23시 시주는 다음 날 자시' : '23시 일주·시주 변경'} · 전통 대운 방향 {full.flowDirection}</p>
-        <p className="mt-1 text-xs text-muted">대운 시작 나이와 운세는 계산하지 않아요.</p>
-        {full.warnings.map(warning => <p key={warning} className="mt-2 text-xs leading-relaxed text-muted">{warning}</p>)}
-      </> : <p className="mt-3 text-xs text-muted">공유 카드에는 출생정보와 사주 원국을 담지 않아요. 본인 정보로 계산하면 자세한 내용을 확인할 수 있어요.</p>}
+      <SajuReadingGuide basic={basic} full={full} />
     </section>
 
     <section className={ui.sticker}>
@@ -124,7 +113,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
     {context ? <>
       <section className={ui.sticker}>
         <h2 className="mb-2 font-bold">원국으로 더해지는 나의 성향</h2>
-        <p className="mb-4 text-xs leading-relaxed text-muted">같은 일주라도 연·월·시의 조합이 다르면 이 이야기가 달라져요. 아래 장면 이름과 성향 문장은 계산된 십성을 바탕으로 쓴 캐릭터 비유예요.</p>
+        <p className="mb-4 text-xs leading-relaxed text-muted">‘원국’은 태어난 해·달·날·시간의 사주 글자를 모아놓은 구성이에요. 같은 기본 캐릭터라도 나머지 글자의 조합이 다르면 이 이야기가 달라져요. 아래 내용은 글자 사이의 관계를 생활 속 모습으로 바꿔 쓴 비유예요.</p>
         <div className="space-y-4">{context.facets.map(item => <div key={item.observed} className="rounded-xl bg-cream-dark/30 p-3">
           <h3 className="text-sm font-bold">{item.title}</h3>
           <p className="mt-2 text-sm leading-relaxed">{item.trait}으로 표현했어요.</p>
