@@ -48,7 +48,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
   </div>
 
   const dominant = reading.dominant
-  const modifier = dominant === null ? '여러 빛을 품은' : MODIFIERS[dominant]
+  const modifier = dominant === null ? '여러 빛을 품은' : (character.saju.modifiers?.[dominant] || MODIFIERS[dominant])
   const background = dominant === null ? '#f4ede3' : ELEMENT_COLORS[dominant]
   const full = 'pillars' in reading ? reading : null
   const getMatches = (indexes: number[], tension = false) => [...indexes]
@@ -84,7 +84,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
       </div>
       <p className="mt-3 text-sm leading-relaxed">{dominant === null
         ? '가장 많은 오행이 둘 이상이라 여러 분위기가 함께 드러나는 캐릭터로 표현했어요.'
-        : ELEMENT_STORIES[dominant]}</p>
+        : (character.saju.elementStories?.[dominant] || ELEMENT_STORIES[dominant])}</p>
       <p className="mt-2 text-xs leading-relaxed text-muted">천간·지지 {reading.knownTime ? '8' : '6'}글자의 표면 오행 개수예요. 지장간·계절 가중치나 용신 판정은 포함하지 않아요.</p>
     </section>
 
@@ -113,7 +113,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
     <section className="rounded-2xl bg-[#edf4e8] p-4">
       <h2 className="mb-3 font-bold">💕 상성 좋은 캐릭터</h2>
       <div className="grid grid-cols-2 gap-3">{good.map(result => <CharacterMatch key={result.id} character={result} />)}</div>
-      <p className="mt-3 text-xs leading-relaxed text-muted">일지 육합을 모티프로 한 대표 조합이에요. 내 오행 분포에 적게 나타난 기운의 캐릭터를 먼저 보여줘요.</p>
+      <p className="mt-3 text-xs leading-relaxed text-muted">캐릭터별로 정한 대표 조합이에요. 기본 후보는 일지 육합을 참고했어요. 내 오행 분포에 적게 나타난 기운의 캐릭터를 먼저 보여줘요.</p>
     </section>
     <section className="rounded-2xl bg-[#fff0e7] p-4">
       <h2 className="mb-3 font-bold">⚡ 티격태격할 수 있는 캐릭터</h2>

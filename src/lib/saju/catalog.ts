@@ -88,7 +88,7 @@ export function createSajuResults(): TestResult[] {
       strengths: [ELEMENTS[Math.floor((index % 10) / 2)] + '의 이미지를 살린 나만의 강점', '내 속도를 알아갈수록 편안해지는 캐릭터'],
       blindSpots: ['캐릭터 설명에 나를 모두 맞추지 않아도 괜찮아요.'],
       advice: '타고난 캐릭터 위에 오늘의 선택을 하나씩 더해보세요.',
-      saju: { index, pillar: pillarForIndex(index), mbti, atlasUrl: '', good: matches.good, tension: matches.tension },
+      saju: { index, pillar: pillarForIndex(index), mbti, atlasUrl: '', modifiers: [...MODIFIERS], elementStories: [...ELEMENT_STORIES], good: matches.good, tension: matches.tension },
     }
   })
 }
@@ -101,12 +101,17 @@ export function validateSajuResults(results: TestResult[], requireImages = false
     const data = result.saju
     if (!data || !Number.isInteger(data.index) || data.index < 0 || data.index > 59 ||
         data.pillar !== pillarForIndex(data.index)) throw new Error('캐릭터와 일주 연결을 확인해주세요.')
+    if (typeof result.id !== 'string' || !result.id.trim()) throw new Error('캐릭터 id가 필요해요.')
     if (ids.has(result.id) || indexes.has(data.index)) throw new Error('중복된 캐릭터 또는 일주가 있어요.')
     ids.add(result.id); indexes.add(data.index)
     if (!result.title.trim() || !result.description.trim()) throw new Error('모든 캐릭터의 이름과 설명을 입력해주세요.')
     if (!/^[IE][NS][FT][JP]$/.test(data.mbti)) throw new Error('MBTI 비유는 INFP처럼 네 글자로 입력해주세요.')
+    for (const variations of [data.modifiers, data.elementStories]) {
+      if (variations !== undefined && (!Array.isArray(variations) || variations.length !== 5 ||
+          variations.some(value => typeof value !== 'string' || !value.trim()))) throw new Error('오행별 수식어와 설명을 다섯 가지 모두 입력해주세요.')
+    }
     for (const group of [data.good, data.tension]) {
-      if (!Array.isArray(group) || !group.length || group.some(i => !Number.isInteger(i) || i < 0 || i > 59 || i === data.index)) {
+      if (!Array.isArray(group) || !group.length || new Set(group).size !== group.length || group.some(i => !Number.isInteger(i) || i < 0 || i > 59 || i === data.index)) {
         throw new Error('상성 캐릭터 번호를 확인해주세요.')
       }
     }

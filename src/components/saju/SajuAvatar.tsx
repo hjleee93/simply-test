@@ -10,7 +10,7 @@ export default function SajuAvatar({ character, small = false }: { character: Te
     <div className={`relative mx-auto overflow-hidden rounded-2xl bg-[#fffaf1] ${small ? 'w-20' : 'w-full max-w-[300px]'}`}
       style={{ aspectRatio: '10 / 9' }} role="img" aria-label={character.title}>
       {src && failedSrc !== src ? (
-        <img src={src} alt="" crossOrigin="anonymous" onError={() => setFailedSrc(src)}
+        <img src={src} alt="" onError={() => setFailedSrc(src)}
           style={isAtlas ? {
             position: 'absolute', width: '600%', height: '1000%', maxWidth: 'none',
             left: `-${(index % 6) * 100}%`, top: `-${Math.floor(index / 6) * 100}%`,

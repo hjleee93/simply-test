@@ -53,6 +53,8 @@ export type SajuCharacterData = {
   index: number
   pillar: string
   mbti: string
+  modifiers?: string[]
+  elementStories?: string[]
   /** 6열 x 10행 시안. 개별 이미지가 있으면 개별 이미지를 우선한다. */
   atlasUrl: string
   good: number[]

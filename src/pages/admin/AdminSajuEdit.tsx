@@ -5,7 +5,8 @@ import AdminImageUpload from '../../components/AdminImageUpload'
 import SajuAvatar from '../../components/saju/SajuAvatar'
 import SajuExperience from '../../components/saju/SajuExperience'
 import { fetchAdminTest, upsertAdminTest } from '../../lib/adminTests'
-import { createSajuResults, SAJU_DESCRIPTION, SAJU_TEST_ID, SAJU_TITLE, validateSajuResults } from '../../lib/saju/catalog'
+import { createSajuResults, ELEMENT_STORIES, MODIFIERS, SAJU_DESCRIPTION, SAJU_TEST_ID, SAJU_TITLE, validateSajuResults } from '../../lib/saju/catalog'
+import { ELEMENTS } from '../../lib/saju/engine.mjs'
 import { uploadAdminImage } from '../../lib/uploadAdminImage'
 import { ui } from '../../lib/ui'
 import type { TestDefinition, TestResult } from '../../types/test'
@@ -177,6 +178,20 @@ export default function AdminSajuEdit() {
           <label className="block text-sm">MBTI 비유<input maxLength={4} className={field} value={selected.saju.mbti}
             onChange={e => updateSelected({ saju: { ...selected.saju!, mbti: e.target.value.toUpperCase() } })} /></label>
           <p className="text-xs text-muted">MBTI는 창작 캐릭터 성격의 비유이며 실제 검사 결과가 아니에요.</p>
+          <details className="rounded-xl bg-cream-dark/30 p-3">
+            <summary className="cursor-pointer text-sm font-bold">오행별 세부 해석 · 5가지</summary>
+            <p className="mt-2 text-xs text-muted">같은 일주도 전체 사주의 최다 오행에 따라 다른 수식어와 설명을 보여줘요.</p>
+            {ELEMENTS.map((element, elementIndex) => <div key={element} className="mt-4 space-y-2">
+              <label className="block text-xs">{element} 분위기 수식어<input className={field}
+                value={(selected.saju!.modifiers ?? MODIFIERS)[elementIndex]}
+                onChange={e => updateSelected({ saju: { ...selected.saju!, modifiers:
+                  (selected.saju!.modifiers ?? MODIFIERS).map((value, index) => index === elementIndex ? e.target.value : value) } })} /></label>
+              <label className="block text-xs">{element} 분위기 설명<textarea rows={3} className={field}
+                value={(selected.saju!.elementStories ?? ELEMENT_STORIES)[elementIndex]}
+                onChange={e => updateSelected({ saju: { ...selected.saju!, elementStories:
+                  (selected.saju!.elementStories ?? ELEMENT_STORIES).map((value, index) => index === elementIndex ? e.target.value : value) } })} /></label>
+            </div>)}
+          </details>
           <label className="block text-sm">상성 좋은 캐릭터 번호 · 쉼표로 구분<input className={field}
             key={selected.id + '-good'} defaultValue={selected.saju.good.map(index => index + 1).join(',')}
             onBlur={e => updateSelected({ saju: { ...selected.saju!, good: e.target.value.split(',').map(value => value.trim()).filter(Boolean).map(value => Number(value) - 1) } })} /></label>
