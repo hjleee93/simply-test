@@ -4,9 +4,69 @@ import { calculateSaju, characterAffinity, decodeReading, encodeReading, findCha
 import type { BirthInput } from '../src/lib/saju/engine.mjs'
 import { dailyFortune, elementInventory, koreanDateKey } from '../src/lib/saju/daily.mjs'
 import { characterFriendship } from '../src/lib/saju/friendship.mjs'
+import { equipmentFor, playStorageKey, readPlayState, writePlayState } from '../src/lib/saju/play.mjs'
+import { recommendSajuTests } from '../src/lib/saju/recommendations'
+import type { TestDefinition } from '../src/types/test'
 import { createSajuResults, validateSajuResults } from '../src/lib/saju/catalog'
 
 const birth: BirthInput = { date: '1986-05-29', time: '12:30', gender: 'female', calendar: 'solar', leapMonth: false, dayBoundary: 'midnight' }
+
+test('all fifteen accessories resolve and invalid equipment is discarded', () => {
+  const items = new Set<string>()
+  for (let elementIndex = 0; elementIndex < 5; elementIndex++) for (let itemIndex = 0; itemIndex < 3; itemIndex++) {
+    const item = equipmentFor({ elementIndex, itemIndex })!
+    assert.ok(item.item && item.emoji && item.color)
+    items.add(item.item)
+  }
+  assert.equal(items.size, 15)
+  for (const selection of [null, { elementIndex: -1, itemIndex: 0 }, { elementIndex: 0, itemIndex: 3 }, { elementIndex: 1.5, itemIndex: 0 }]) {
+    assert.equal(equipmentFor(selection), null)
+  }
+})
+
+test('device play state stores only decoration and one completion date, never birth data or history', () => {
+  const values = new Map<string, string>()
+  const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value) } }
+  const reading = calculateSaju(birth)
+  const equipment = { elementIndex: 0, itemIndex: 1 }
+  const state = { ...reading, equipment, completedDay: '2026-12-01', gender: birth.gender, birthDate: birth.date, birthTime: birth.time, history: ['2026-11-30'] }
+  assert.ok(writePlayState(storage, reading, state))
+  assert.deepEqual(readPlayState(storage, reading), { equipment, completedDay: '2026-12-01' })
+  assert.deepEqual(Object.keys(JSON.parse(values.get(playStorageKey(reading))!)), ['equipment', 'completedDay'])
+  const all = JSON.stringify([...values])
+  for (const secret of [birth.date, birth.time!, birth.gender, 'solarDate', 'pillars', 'history']) assert.ok(!all.includes(secret))
+  assert.deepEqual(readPlayState(storage, { ...reading, counts: [0, 2, 2, 2, 2] }), { equipment: null, completedDay: null })
+  values.set(playStorageKey(reading), '{broken')
+  assert.deepEqual(readPlayState(storage, reading), { equipment: null, completedDay: null })
+  values.set(playStorageKey(reading), JSON.stringify({ equipment, completedDay: '2026-02-30' }))
+  assert.equal(readPlayState(storage, reading).completedDay, null)
+  const blocked = { getItem: () => { throw Error('blocked') }, setItem: () => { throw Error('blocked') } }
+  assert.deepEqual(readPlayState(blocked, reading), { equipment: null, completedDay: null })
+  assert.equal(writePlayState(blocked, reading, state), false)
+})
+
+test('character recommendations use published tests, respect interests and keep varied topics', () => {
+  const now = new Date('2026-12-01T05:00:00Z')
+  const fixture = (id: string, category: TestDefinition['category'], publishAt: string | undefined = '2026-11-01T00:00:00Z'): TestDefinition =>
+    ({ id, title: id, description: '', category, publishAt, questions: [], results: [] })
+  const tests = [fixture('current', 'self'), fixture('future', 'self', '2099-01-01'), fixture('bad-date', 'romance', 'bad'),
+    fixture('no-date', 'self', undefined), fixture('self', 'self'), fixture('work', 'workplace'), fixture('people', 'relationship'),
+    fixture('love', 'romance'), fixture('self', 'self'), { ...fixture('another-saju', 'self'), resultTemplate: 'saju' as const }]
+  tests[3].publishAt = undefined
+  const before = structuredClone(tests)
+  const firstCategories = new Set<string>()
+  for (let characterIndex = 0; characterIndex < 60; characterIndex++) {
+    const picks = recommendSajuTests(tests, 'current', characterIndex, 'character', now)
+    assert.equal(picks.length, 3)
+    assert.equal(new Set(picks.map(item => item.test.category)).size, 3)
+    assert.ok(picks.every(item => ['self', 'work', 'people', 'love'].includes(item.test.id) && item.reason.length > 10))
+    firstCategories.add(picks[0].test.category)
+  }
+  assert.equal(firstCategories.size, 4)
+  assert.deepEqual(recommendSajuTests(tests, 'current', 17, 'romance', now).map(item => item.test.id), ['love'])
+  assert.deepEqual(recommendSajuTests([], 'current', 17, 'character', now), [])
+  assert.deepEqual(tests, before)
+})
 
 test('friend stories cover all sixty recommendations and swap reciprocal advice with perspective', () => {
   const episodeKeys = new Set<string>()

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 const { chromium } = await import(process.env.SAJU_PLAYWRIGHT_MODULE || 'playwright')
 import { createSajuResults, SAJU_ATLAS_URL, SAJU_DESCRIPTION, SAJU_TEST_ID, SAJU_TITLE } from '../src/lib/saju/catalog'
 
@@ -12,6 +12,13 @@ const row = {
   result_label: '사주 캐릭터', min_score_per_answer: null, questions: [], results,
   publish_at: '2020-01-01T00:00:00Z', og_image: null, og_image_width: null, og_image_height: null,
 }
+const recommendationRows = [
+  { id: 'saju-rec-self', title: '나의 취향 탐구 테스트', category: 'self' },
+  { id: 'saju-rec-work', title: '나의 직장생활 테스트', category: 'workplace' },
+  { id: 'saju-rec-people', title: '나의 관계 스타일 테스트', category: 'relationship' },
+  { id: 'saju-rec-love', title: '나의 연애 표현 테스트', category: 'romance' },
+  { id: 'saju-rec-hidden', title: '공개 전 테스트', category: 'romance', publish_at: '2099-01-01T00:00:00Z' },
+].map(item => ({ ...row, result_template: 'category', character: 'adapted', results: [], ...item }))
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4173'], { stdio: 'pipe' })
 let output = ''
 server.stdout.on('data', data => { output += data.toString() })
@@ -31,7 +38,7 @@ try {
     await context.route('**/*', async route => {
       outgoingRequests.push(route.request().url() + '\n' + (route.request().postData() ?? ''))
       const url = new URL(route.request().url())
-      if (url.pathname === '/rest/v1/tests') return route.fulfill({ json: [row] })
+      if (url.pathname === '/rest/v1/tests') return route.fulfill({ json: [row, ...recommendationRows] })
       if (url.href === SAJU_ATLAS_URL) return route.continue()
       if (url.origin !== base) return route.abort()
       return route.continue()
@@ -61,7 +68,8 @@ try {
       assert.ok(!value.includes('1986-05-29') && !value.includes('12:30') && !value.includes('12%3A30'), 'birth date and time must not be transmitted or persisted')
       assert.ok(!value.includes('"gender":"female"') && !value.includes('gender=female'), 'birth gender must not be transmitted or persisted')
     }
-    const atlas = await page.getByRole('img', { name: '빗방울 시인 닭', exact: true }).locator('img').evaluate((image: HTMLImageElement) => ({
+    const heroCard = page.getByRole('region', { name: '나의 사주 캐릭터 카드', exact: true })
+    const atlas = await heroCard.getByRole('img', { name: '빗방울 시인 닭', exact: true }).locator('img').evaluate((image: HTMLImageElement) => ({
       src: image.currentSrc, width: image.naturalWidth, height: image.naturalHeight, region: image.parentElement?.getAttribute('data-atlas-region'),
     }))
     assert.deepEqual(atlas, { src: SAJU_ATLAS_URL, width: 1024, height: 1536, region: '500 178 157 163' })
@@ -80,6 +88,28 @@ try {
     await equipment.getByRole('button', { name: '수 아이템 보기', exact: true }).click()
     assert.ok(await equipment.getByText('파란 컵', { exact: true }).isVisible())
     assert.equal(await equipment.getByRole('button', { name: '수 아이템 보기', exact: true }).getAttribute('aria-pressed'), 'true')
+    await equipment.getByRole('button', { name: '파란 컵 장착', exact: true }).click()
+    assert.equal(await heroCard.getAttribute('data-equipped-item'), '파란 컵')
+    assert.ok(await heroCard.getByLabel('장착한 아이템', { exact: true }).isVisible())
+    await daily.getByRole('button', { name: '오늘의 미션 완료!', exact: true }).click()
+    assert.ok(await daily.getByText('오늘의 작은 실천 성공! ✨', { exact: true }).isVisible())
+    const playStorage = await page.evaluate(() => JSON.stringify({ ...localStorage }))
+    for (const secret of ['1986-05-29', '12:30', 'female', 'pillars', 'solarDate']) assert.ok(!playStorage.includes(secret))
+    const downloadPromise = page.waitForEvent('download')
+    await page.getByRole('button', { name: '저장', exact: true }).click()
+    const download = await downloadPromise
+    const savedCard = 'test-results/saju-equipped-' + viewport.width + '.png'
+    await download.saveAs(savedCard)
+    const png = await readFile(savedCard)
+    assert.ok(png.length > 2000 && png.subarray(1, 4).toString() === 'PNG', 'equipped result image exports a real PNG')
+    const recommendations = page.getByRole('region', { name: '나와 어울리는 심리테스트', exact: true })
+    await recommendations.getByRole('button', { name: '✨ 캐릭터 추천', exact: true }).click()
+    assert.equal(await recommendations.getByRole('link').count(), 3)
+    await recommendations.getByRole('button', { name: '💕 연애', exact: true }).click()
+    assert.equal(await recommendations.getByRole('link').count(), 1)
+    assert.ok(await recommendations.getByRole('link').first().getAttribute('href') === '/tests/saju-rec-love')
+    assert.equal(await recommendations.getByText('공개 전 테스트', { exact: true }).count(), 0)
+    await recommendations.screenshot({ path: 'test-results/saju-recommendations-' + viewport.width + '.png' })
     await daily.screenshot({ path: 'test-results/saju-daily-' + viewport.width + '.png' })
     await equipment.screenshot({ path: 'test-results/saju-elements-' + viewport.width + '.png' })
     await page.getByRole('heading', { name: '내 생년월일시를 사주 글자로 바꾸면', exact: true }).waitFor()
@@ -134,6 +164,10 @@ try {
     await page.reload()
     await page.getByRole('heading', { name: '빗방울 시인 닭', exact: true }).waitFor()
     assert.equal(await daily.locator('p').first().innerText(), dailyTitle, 'daily card stays the same after reopening the result link')
+    assert.equal(await heroCard.getAttribute('data-equipped-item'), '파란 컵', 'equipment survives reopening the result link on the same device')
+    assert.ok(await daily.getByText('오늘의 작은 실천 성공! ✨', { exact: true }).isVisible())
+    await daily.getByRole('button', { name: '완료 취소', exact: true }).click()
+    await daily.getByRole('button', { name: '오늘의 미션 완료!', exact: true }).click()
     assert.ok(await page.getByText('공유 카드에는 출생정보와 사주 원국을 담지 않아요.', { exact: false }).isVisible())
     assert.equal(await page.getByRole('heading', { name: '지금 내 일상에 맞춰 읽으면', exact: true }).count(), 0)
     assert.equal(await harmonyFriends.getByRole('article').count(), 2, 'shared result links preserve detailed friend cards')
@@ -163,11 +197,23 @@ try {
     assert.equal(query.get('e')!.split('.').map(Number).reduce((a, b) => a + b, 0), 6)
     assert.equal(await daily.count(), 1, 'recalculating a different profile must leave exactly one daily card')
     assert.equal(await equipment.count(), 1, 'recalculating a different profile must leave exactly one equipment card')
+    assert.equal(await heroCard.getAttribute('data-equipped-item'), '', 'a different profile starts with its own equipment state')
+    await daily.getByRole('button', { name: '오늘의 미션 완료!', exact: true }).click()
     await page.clock.pauseAt(new Date('2026-12-01T14:59:59Z'))
     await daily.getByText('12월 1일 · 한국시간', { exact: true }).waitFor()
     await page.clock.runFor(2000)
     await daily.getByText('12월 2일 · 한국시간', { exact: true }).waitFor()
+    assert.ok(await daily.getByRole('button', { name: '오늘의 미션 완료!', exact: true }).isVisible(), 'new Korean day opens a new mission')
+    await equipment.getByRole('button', { name: '목 아이템 보기', exact: true }).click()
+    await equipment.getByRole('button', { name: '초록 키링 장착', exact: true }).click()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    assert.equal(await heroCard.getByLabel('장착한 아이템', { exact: true }).evaluate((element: Element) => getComputedStyle(element).animationName), 'none')
+    await equipment.getByRole('button', { name: '아이템 해제', exact: true }).click()
+    assert.equal(await heroCard.getAttribute('data-equipped-item'), '')
     assert.deepEqual(errors, [], 'browser runtime errors')
+    await recommendations.getByRole('button', { name: '💕 연애', exact: true }).click()
+    await recommendations.getByRole('link').first().click()
+    await page.getByRole('heading', { name: '나의 연애 표현 테스트', exact: true }).waitFor()
     await context.close()
     console.log('Saju UI passed at ' + viewport.width + 'px: input, result, sharing, friend comparison, unknown time.')
   }
