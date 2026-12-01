@@ -1,5 +1,10 @@
+import { fetchableImageUrl } from './mediaProxy'
+
 const CAPTURE_FONT =
   '"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif'
+
+const TRANSPARENT_PIXEL =
+  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='
 
 function isIos() {
   const ua = navigator.userAgent
@@ -44,36 +49,90 @@ function waitForImages(node: HTMLElement) {
   )
 }
 
+function displayedImageUrl(img: HTMLImageElement) {
+  return img.currentSrc || img.src
+}
+
+function readBlobAsDataUrl(blob: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
+}
+
+/** CDN 그림은 CORS가 없어 캡처가 통째로 실패한다. 저장 전에 data URL로 바꿔 둔다. */
+async function imageDataUrl(url: string) {
+  if (!url || url.startsWith('data:')) return url || TRANSPARENT_PIXEL
+
+  try {
+    const response = await fetch(fetchableImageUrl(url))
+    if (!response.ok) return TRANSPARENT_PIXEL
+    const type = response.headers.get('content-type') ?? ''
+    if (!type.startsWith('image/')) return TRANSPARENT_PIXEL
+    const blob = await response.blob()
+    if (!blob.size) return TRANSPARENT_PIXEL
+    return await readBlobAsDataUrl(blob)
+  } catch {
+    return TRANSPARENT_PIXEL
+  }
+}
+
+function clearPictureSources(img: HTMLImageElement) {
+  const picture = img.parentElement
+  if (picture?.tagName !== 'PICTURE') return
+  picture.querySelectorAll('source').forEach((source) => {
+    source.removeAttribute('srcset')
+    source.removeAttribute('src')
+  })
+}
+
 export async function captureElementAsPng(node: HTMLElement): Promise<Blob> {
   const { toBlob, toPng } = await import('html-to-image')
 
   await document.fonts.ready.catch(() => undefined)
   await waitForImages(node)
 
-  const previousFont = node.style.fontFamily
-  node.style.fontFamily = CAPTURE_FONT
+  const width = Math.ceil(node.scrollWidth || node.getBoundingClientRect().width)
+  const height = Math.ceil(node.scrollHeight || node.getBoundingClientRect().height)
+  const urls = [...node.querySelectorAll('img')].map(displayedImageUrl)
+
+  const host = document.createElement('div')
+  host.style.cssText = 'position:fixed;left:-10000px;top:0;pointer-events:none;'
+  const clone = node.cloneNode(true) as HTMLElement
+  clone.style.fontFamily = CAPTURE_FONT
+  clone.style.width = `${width}px`
+  host.appendChild(clone)
+  document.body.appendChild(host)
 
   try {
-    const width = Math.ceil(node.scrollWidth || node.getBoundingClientRect().width)
-    const height = Math.ceil(node.scrollHeight || node.getBoundingClientRect().height)
+    const images = [...clone.querySelectorAll('img')]
+    await Promise.all(
+      images.map(async (img, index) => {
+        img.removeAttribute('srcset')
+        img.src = await imageDataUrl(urls[index] ?? '')
+        clearPictureSources(img)
+      }),
+    )
 
     const options = {
-      cacheBust: true,
       pixelRatio: 2,
       backgroundColor: canvasBackground(node),
       width,
       height,
       skipFonts: true,
+      onImageErrorHandler: () => undefined,
     }
 
-    const blob = await toBlob(node, options)
+    const blob = await toBlob(clone, options)
     if (blob && blob.size > 1000) return blob
 
-    const dataUrl = await toPng(node, options)
+    const dataUrl = await toPng(clone, options)
     const response = await fetch(dataUrl)
     return response.blob()
   } finally {
-    node.style.fontFamily = previousFont
+    host.remove()
   }
 }
 
@@ -89,6 +148,15 @@ export function downloadImage(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
 
+export function isShareCancel(error: unknown) {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name?: unknown }).name === 'AbortError'
+  )
+}
+
 export async function shareImage(
   blob: Blob,
   filename: string,
@@ -96,16 +164,29 @@ export async function shareImage(
 ): Promise<boolean> {
   const file = new File([blob], filename, { type: 'image/png' })
 
-  if (navigator.share && navigator.canShare?.({ files: [file] })) {
+  if (!navigator.share || !navigator.canShare?.({ files: [file] })) {
+    return false
+  }
+
+  try {
     await navigator.share({
       title: options.title,
       text: options.text,
       files: [file],
     })
     return true
+  } catch (error) {
+    if (isShareCancel(error)) throw error
   }
 
-  return false
+  // 글자와 파일을 같이 넘기면 거절하는 브라우저가 있다. 파일만 다시 시도한다.
+  try {
+    await navigator.share({ files: [file] })
+    return true
+  } catch (error) {
+    if (isShareCancel(error)) throw error
+    return false
+  }
 }
 
 export function buildResultFilename(thresholdPercent: number, resultTitle: string) {

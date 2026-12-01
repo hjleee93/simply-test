@@ -9,6 +9,7 @@ import {
   testPageTitle,
 } from './ogMeta'
 import ogConfig from '../src/lib/og.json'
+import { allowedCdnUrl, MEDIA_PROXY_PATH } from '../src/lib/mediaProxy'
 import { handleImageUpload } from './upload'
 
 interface Env {
@@ -319,6 +320,21 @@ async function handleRss(request: Request, env: Env): Promise<Response> {
   }
 }
 
+async function handleMediaProxy(url: URL): Promise<Response> {
+  const target = allowedCdnUrl(url.searchParams.get('url'))
+  if (!target) return new Response('bad url', { status: 400 })
+
+  const upstream = await fetch(target, { redirect: 'manual' })
+  if (upstream.status >= 300 && upstream.status < 400) {
+    return new Response('bad url', { status: 400 })
+  }
+  const headers = new Headers()
+  const type = upstream.headers.get('content-type')
+  if (type) headers.set('Content-Type', type)
+  headers.set('Cache-Control', 'public, max-age=86400')
+  return new Response(upstream.body, { status: upstream.status, headers })
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
@@ -330,6 +346,10 @@ export default {
 
     if (pathname === '/rss.xml') {
       return handleRss(request, env)
+    }
+
+    if (pathname === MEDIA_PROXY_PATH) {
+      return handleMediaProxy(url)
     }
 
     if (pathname === '/api/admin/uploads') {

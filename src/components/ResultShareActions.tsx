@@ -6,6 +6,7 @@ import {
   captureElementAsPng,
   copyLink,
   downloadImage,
+  isShareCancel,
   needsManualImageSave,
   shareImage,
   shareLink,
@@ -92,12 +93,28 @@ export default function ResultShareActions({
     }
   }
 
+  const saveCapturedImage = (blob: Blob) => {
+    const filename = buildResultFilename(thresholdPercent, resultTitle)
+
+    if (needsManualImageSave()) {
+      openPreview(blob)
+      setMessage('이미지를 길게 눌러 앨범에 저장하세요')
+      trackShare('download', testId, resultId)
+      return
+    }
+
+    downloadImage(blob, filename)
+    trackShare('download', testId, resultId)
+    setMessage('공유가 안 돼서 저장해드렸어요!')
+  }
+
   const handleShare = async () => {
     setIsSaving(true)
     setMessage(null)
+    let blob: Blob | null = null
 
     try {
-      const blob = await capture()
+      blob = await capture()
       if (!blob) return
 
       const filename = buildResultFilename(thresholdPercent, resultTitle)
@@ -108,20 +125,17 @@ export default function ResultShareActions({
 
       if (shared) {
         trackShare('web_share', testId, resultId)
-      } else {
-        if (needsManualImageSave()) {
-          openPreview(blob)
-          setMessage('이미지를 길게 눌러 저장하거나, 아래 공유를 눌러주세요')
-          return
-        }
-
-        downloadImage(blob, filename)
-        trackShare('download', testId, resultId)
-        setMessage('공유가 안 돼서 저장해드렸어요!')
+        return
       }
+
+      saveCapturedImage(blob)
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return
-      setMessage('공유 실패… 저장 버튼 써주세요')
+      if (isShareCancel(error)) return
+      if (blob) {
+        saveCapturedImage(blob)
+        return
+      }
+      await handleSave()
     } finally {
       setIsSaving(false)
     }
@@ -187,7 +201,7 @@ export default function ResultShareActions({
         setMessage('이 브라우저에서는 길게 눌러 저장해야 해요')
       }
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return
+      if (isShareCancel(error)) return
       setMessage('공유 실패… 이미지를 길게 눌러 저장해 주세요')
     }
   }

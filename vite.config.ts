@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react'
 import { createClient } from '@supabase/supabase-js'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { devImageUploadPlugin } from './vite/devImageUploadPlugin.ts'
+import { devMediaProxyPlugin } from './vite/devMediaProxyPlugin.ts'
 
 const DEFAULT_OG_IMAGE = '/characters/pixel/main_hero.png'
 const PIXEL_CHARACTER_DIR = '/characters/pixel'
@@ -822,6 +823,7 @@ export default defineConfig(async ({ mode }) => {
       react(),
       tailwindcss(),
       devImageUploadPlugin(),
+      devMediaProxyPlugin(),
       localUnpublishedTestsPreview(),
       injectOgMeta(siteUrl, og, tests, fullTests),
     ],
