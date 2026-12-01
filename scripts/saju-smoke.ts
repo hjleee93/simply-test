@@ -12,7 +12,7 @@ const row = {
   result_label: '사주 캐릭터', min_score_per_answer: null, questions: [], results,
   publish_at: '2020-01-01T00:00:00Z', og_image: null, og_image_width: null, og_image_height: null,
 }
-const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4173'], { stdio: 'pipe' })
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4173'], { stdio: 'pipe' })
 let output = ''
 server.stdout.on('data', data => { output += data.toString() })
 server.stderr.on('data', data => { output += data.toString() })
