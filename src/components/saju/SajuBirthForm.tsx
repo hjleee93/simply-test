@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { BirthInput } from '../../lib/saju/engine.mjs'
+import { ACTIVITY_OPTIONS, RELATIONSHIP_OPTIONS, FOCUS_OPTIONS } from '../../lib/saju/life-context.mjs'
+import type { LifeContext } from '../../lib/saju/life-context.mjs'
 import { ui } from '../../lib/ui'
 
 const field = 'mt-1 min-w-0 w-full rounded-xl border border-ink/15 bg-white px-3 py-3 text-base'
-export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭터 만나기' }: {
-  onSubmit: (input: BirthInput) => void | Promise<void>; label?: string
+export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭터 만나기', collectContext = false }: {
+  onSubmit: (input: BirthInput, context?: LifeContext) => void | Promise<void>; label?: string; collectContext?: boolean
 }) {
   const [year, setYear] = useState('')
   const [month, setMonth] = useState('')
@@ -18,6 +20,7 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
   const [dayBoundary, setDayBoundary] = useState<BirthInput['dayBoundary']>('midnight')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [lifeContext, setLifeContext] = useState<LifeContext>({ activity: '', relationship: '', focus: '', twins: false })
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -28,7 +31,7 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
         date: [year, month.padStart(2, '0'), day.padStart(2, '0')].join('-'),
         calendar, leapMonth: calendar === 'lunar' && leapMonth,
         time: unknown ? null : time, gender, dayBoundary,
-      })
+      }, collectContext ? lifeContext : undefined)
     } catch (err) { setError(err instanceof Error ? err.message : '입력한 정보를 확인해주세요.') }
     finally { setBusy(false) }
   }
@@ -64,6 +67,27 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
           <option value="">선택해주세요</option><option value="female">여성</option><option value="male">남성</option>
         </select>
       </label>
+      {collectContext ? <fieldset className="space-y-4 rounded-2xl border border-ink/15 bg-white/70 p-4">
+        <legend className="px-1 text-sm font-bold">지금의 나를 알려주세요 · 선택</legend>
+        <p className="text-xs leading-relaxed text-muted">답하지 않아도 결과를 볼 수 있어요. 기본 캐릭터와 사주 글자는 그대로 두고, 지금 생활에 맞는 설명을 더해요.</p>
+        <label className="block text-sm font-bold">현재 주로 하는 일
+          <select aria-label="현재 주로 하는 일" className={field} value={lifeContext.activity} onChange={e => setLifeContext({ ...lifeContext, activity: e.target.value })}>
+            <option value="">선택 안 함</option>{ACTIVITY_OPTIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+          </select>
+        </label>
+        <label className="block text-sm font-bold">현재 관계 상황
+          <select aria-label="현재 관계 상황" className={field} value={lifeContext.relationship} onChange={e => setLifeContext({ ...lifeContext, relationship: e.target.value })}>
+            <option value="">선택 안 함</option>{RELATIONSHIP_OPTIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+          </select>
+        </label>
+        <label className="block text-sm font-bold">가장 궁금한 이야기
+          <select aria-label="가장 궁금한 이야기" className={field} value={lifeContext.focus} onChange={e => setLifeContext({ ...lifeContext, focus: e.target.value })}>
+            <option value="">선택 안 함</option>{FOCUS_OPTIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={lifeContext.twins}
+          onChange={e => setLifeContext({ ...lifeContext, twins: e.target.checked })} /> 쌍둥이예요 · 해당할 때만 선택</label>
+      </fieldset> : null}
       <details className="rounded-xl bg-cream-dark/50 p-3 text-xs text-muted">
         <summary className="cursor-pointer font-bold">계산 기준 보기</summary>
         <p className="mt-2 leading-relaxed">현행 한국 표준시(UTC+9)를 기준으로 계산해요. 출생지의 진태양시·해외 시차·과거 표준시 변경·서머타임은 보정하지 않아요. 성별은 전통 대운 진행 방향 표시에 반영하며 기본 캐릭터를 성별로 나누지 않아요.</p>
@@ -74,7 +98,7 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
         </label>
         <p className="mt-2 leading-relaxed">자시의 날짜 구분에는 학파별 차이가 있어요. 00시 방식을 선택하면 23시대 일주는 당일, 시주는 다음 날 자시로 계산해요.</p>
       </details>
-      <p className="text-xs leading-relaxed text-muted">출생정보는 이 화면의 계산에만 사용하며 서버로 보내거나 저장하지 않아요.</p>
+      <p className="text-xs leading-relaxed text-muted">출생정보{collectContext ? '와 선택한 생활 상황' : ''}는 이 화면에서만 사용하며 서버로 보내거나 저장하지 않아요.</p>
       {error ? <p role="alert" className="text-sm font-bold text-accent">{error}</p> : null}
       <button type="submit" disabled={busy} className={ui.btnPrimary}>{busy ? '캐릭터 찾는 중…' : label}</button>
     </form>
