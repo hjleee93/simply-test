@@ -3,9 +3,50 @@ import test from 'node:test'
 import { calculateSaju, characterAffinity, decodeReading, encodeReading, findCharacterMatches, pillarForIndex, pillarIndex } from '../src/lib/saju/engine.mjs'
 import type { BirthInput } from '../src/lib/saju/engine.mjs'
 import { dailyFortune, elementInventory, koreanDateKey } from '../src/lib/saju/daily.mjs'
+import { characterFriendship } from '../src/lib/saju/friendship.mjs'
 import { createSajuResults, validateSajuResults } from '../src/lib/saju/catalog'
 
 const birth: BirthInput = { date: '1986-05-29', time: '12:30', gender: 'female', calendar: 'solar', leapMonth: false, dayBoundary: 'midnight' }
+
+test('friend stories cover all sixty recommendations and swap reciprocal advice with perspective', () => {
+  const episodeKeys = new Set<string>()
+  for (let self = 0; self < 60; self++) {
+    const matches = findCharacterMatches(self)
+    for (const [kind, indexes] of [['harmony', matches.good], ['tension', matches.tension]] as const) {
+      const voices = new Set<string>()
+      for (const friend of indexes) {
+        const story = characterFriendship(self, friend)
+        const reverse = characterFriendship(friend, self)
+        assert.equal(story.kind, kind)
+        assert.equal(story.pairKey, reverse.pairKey)
+        assert.equal(story.title, reverse.title)
+        assert.equal(story.toFriend, reverse.fromFriend, 'advice follows the recipient when the two people swap')
+        assert.equal(story.fromFriend, reverse.toFriend)
+        assert.ok(story.basis.includes(pillarForIndex(self)[1]) && story.basis.includes(pillarForIndex(friend)[1]))
+        for (const key of ['title', 'scene', 'teamwork', 'watch', 'toFriend', 'fromFriend', 'conversation', 'mission', 'basis'] as const) {
+          assert.ok(story[key].length > 10 && !story[key].includes('undefined'), key)
+        }
+        episodeKeys.add(story.pairKey)
+        voices.add(story.teamwork + story.toFriend)
+      }
+      assert.equal(voices.size, 5, 'friends with the same branch keep their own character-style advice')
+    }
+  }
+  assert.equal(episodeKeys.size, 12)
+})
+
+test('manual friend comparisons also explain support, unrelated and identical characters', () => {
+  const kinds = new Set<string>()
+  for (let self = 0; self < 60; self++) for (let friend = 0; friend < 60; friend++) {
+    const story = characterFriendship(self, friend)
+    assert.equal(story.kind, characterAffinity(self, friend).kind)
+    assert.ok(story.scene && story.mission && story.toFriend && story.fromFriend)
+    kinds.add(story.kind)
+  }
+  assert.equal(kinds.size, 4)
+  assert.ok(characterFriendship(9, 39).teamwork.includes('역할이 겹칠 때'))
+  for (const [self, friend] of [[-1, 0], [0, 60], [1.5, 2]]) assert.throws(() => characterFriendship(self, friend))
+})
 
 test('element inventory handles absent and tied-low elements without changing their counts', () => {
   const counts = [0, 3, 3, 0, 2]

@@ -13,15 +13,9 @@ import SajuMbti from './SajuMbti'
 import SajuReadingGuide from './SajuReadingGuide'
 import SajuElements from './SajuElements'
 import SajuDaily from './SajuDaily'
+import SajuFriends, { SajuFriendCard } from './SajuFriends'
 import { lifeContextStory } from '../../lib/saju/life-context.mjs'
 import type { LifeContext } from '../../lib/saju/life-context.mjs'
-
-function CharacterMatch({ character }: { character: TestResult }) {
-  return <div className="rounded-xl bg-white/80 p-3 text-center">
-    <SajuAvatar character={character} small /><p className="mt-2 text-xs font-bold">{character.title}</p>
-    <p className="mt-1 text-[11px] text-muted">{character.keyword}</p>
-  </div>
-}
 
 export default function SajuExperience({ test, preview = false }: { test: TestDefinition; preview?: boolean }) {
   const [params, setParams] = useSearchParams()
@@ -169,16 +163,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
       <p className="mt-4 text-xs leading-relaxed text-muted">공개 전사본의 해당 장을 참고했어요. 모든 고전·현대 서적을 완독하거나 전문가 감수를 받았다는 뜻은 아니에요. 격국·용신·병약의 자동 판정은 포함하지 않아요.</p>
     </details>
 
-    <section className="rounded-2xl bg-[#edf4e8] p-4">
-      <h2 className="mb-3 font-bold">💕 호흡을 맞춰보는 친구 · 육합</h2>
-      <div className="grid grid-cols-2 gap-3">{good.map(result => <CharacterMatch key={result.id} character={result} />)}</div>
-      <p className="mt-3 text-xs leading-relaxed text-muted">일지 육합을 참고한 캐릭터 조합 중 일부예요. 표시 순서는 궁합 순위가 아니며, 오행이 적다고 상대가 나를 보완한다고 판정하지 않아요.</p>
-    </section>
-    <section className="rounded-2xl bg-[#fff0e7] p-4">
-      <h2 className="mb-3 font-bold">⚡ 다른 리듬을 가진 친구 · 충</h2>
-      <div className="grid grid-cols-2 gap-3">{tension.map(result => <CharacterMatch key={result.id} character={result} />)}</div>
-      <p className="mt-3 text-xs leading-relaxed text-muted">일지 충을 모티프로 한 조합이에요. 삼명통회도 충의 길흉을 일괄 판단하지 않으므로, 이 관계만으로 나쁜 궁합이라 단정하지 않아요. 시작 방식과 약속 기준을 먼저 맞춰보세요.</p>
-    </section>
+    <SajuFriends selfIndex={reading.characterIndex} harmony={good} tension={tension} />
 
     <SajuMbti type={character.saju.mbti} basic={basic} />
 
@@ -201,9 +186,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
       {compareOpen ? <div className="mt-5">
         <SajuBirthForm label="친구 캐릭터와 상성 보기" onSubmit={input => { setFriend(calculateSaju(input)) }} />
         {friendCharacter && affinity ? <div className="mt-5 rounded-xl bg-cream-dark/50 p-4">
-          <CharacterMatch character={friendCharacter} />
-          <p className="mt-3 text-sm font-bold">{affinity.kind === 'harmony' ? '육합으로 만난 친구' : affinity.kind === 'tension' ? '충으로 마주 보는 친구' : affinity.kind === 'support' ? '상생을 모티프로 한 친구' : '함께 알아가는 친구'}</p>
-          <p className="mt-2 text-sm leading-relaxed">{affinity.reason}</p>
+          <SajuFriendCard selfIndex={reading.characterIndex} character={friendCharacter} />
           <p className="mt-2 text-xs text-muted">두 사람의 일주 관계를 활용한 캐릭터 비교이며 종합 사주 궁합 판정은 아니에요.</p>
           {comparison ? <div className="mt-4 border-t border-ink/10 pt-4">
             <h3 className="text-sm font-bold">두 원국을 함께 보면</h3>
