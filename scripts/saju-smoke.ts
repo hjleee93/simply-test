@@ -60,7 +60,10 @@ try {
     await page.getByLabel('가장 궁금한 이야기', { exact: true }).selectOption('work')
     await page.getByRole('button', { name: '나의 사주 캐릭터 만나기', exact: true }).click()
     await page.getByRole('heading', { name: '빗방울 시인 닭', exact: true }).waitFor()
-    await page.waitForFunction(() => [...document.images].every(image => image.complete && image.naturalWidth > 0))
+    await page.waitForFunction(() => {
+      const images = [...document.querySelectorAll<HTMLImageElement>('[aria-label="나의 사주 캐릭터 카드"] img')]
+      return images.length > 0 && images.every(image => image.complete && image.naturalWidth > 0)
+    })
     assert.ok(await page.getByRole('heading', { name: '이 캐릭터가 나온 이유', exact: true })
       .evaluate((element: Element) => Boolean(element.closest('[data-clarity-mask="true"]'))), 'birth chart must remain masked in session recordings')
     const persisted = await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))
