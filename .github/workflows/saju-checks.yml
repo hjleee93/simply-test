@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/**'
       - 'tests/**'
+      - 'scripts/saju-smoke.ts'
       - 'package*.json'
       - '.github/workflows/saju-checks.yml'
   push:
@@ -22,11 +23,16 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run test:saju
       - run: npm run build
-      - name: Install browser test tools
-        run: npm install --no-save --package-lock=false playwright@1.65.1
-      - run: npx playwright install --with-deps chromium
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: saju-ui-test-public-key
+      - name: Install isolated browser test tools
+        run: npm install --prefix "$RUNNER_TEMP/saju-browser" --no-audit --no-fund --package-lock=false playwright@1.65.1
+      - run: node "$RUNNER_TEMP/saju-browser/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Test desktop and mobile result flow
         run: node --import tsx scripts/saju-smoke.ts
+        env:
+          SAJU_PLAYWRIGHT_MODULE: ${{ runner.temp }}/saju-browser/node_modules/playwright/index.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

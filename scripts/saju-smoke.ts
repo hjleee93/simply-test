@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
-import { chromium } from 'playwright'
+const { chromium } = await import(process.env.SAJU_PLAYWRIGHT_MODULE || 'playwright')
 import { createSajuResults, SAJU_DESCRIPTION, SAJU_TEST_ID, SAJU_TITLE } from '../src/lib/saju/catalog'
 
 const base = 'http://127.0.0.1:4173'
