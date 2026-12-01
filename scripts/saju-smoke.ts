@@ -27,7 +27,9 @@ try {
   await mkdir('test-results', { recursive: true })
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
     const context = await browser.newContext({ viewport })
+    const outgoingRequests: string[] = []
     await context.route('**/*', async route => {
+      outgoingRequests.push(route.request().url() + '\n' + (route.request().postData() ?? ''))
       const url = new URL(route.request().url())
       if (url.pathname === '/rest/v1/tests') return route.fulfill({ json: [row] })
       if (url.href === SAJU_ATLAS_URL) return route.continue()
@@ -38,6 +40,8 @@ try {
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(base + '/tests/' + SAJU_TEST_ID + '/play')
+    await page.getByRole('note', { name: '출생정보 보호 안내', exact: true }).waitFor()
+    assert.ok(await page.getByText('생년월일·태어난 시간·성별은 저장하지 않아요.', { exact: true }).isVisible())
     await page.getByLabel('년', { exact: true }).fill('1986')
     await page.getByLabel('월', { exact: true }).fill('5')
     await page.getByLabel('일', { exact: true }).fill('29')
@@ -49,6 +53,13 @@ try {
     await page.getByRole('button', { name: '나의 사주 캐릭터 만나기', exact: true }).click()
     await page.getByRole('heading', { name: '빗방울 시인 닭', exact: true }).waitFor()
     await page.waitForFunction(() => [...document.images].every(image => image.complete && image.naturalWidth > 0))
+    assert.ok(await page.getByRole('heading', { name: '이 캐릭터가 나온 이유', exact: true })
+      .evaluate((element: Element) => Boolean(element.closest('[data-clarity-mask="true"]'))), 'birth chart must remain masked in session recordings')
+    const persisted = await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))
+    for (const value of [...outgoingRequests, persisted, page.url()]) {
+      assert.ok(!value.includes('1986-05-29') && !value.includes('12:30') && !value.includes('12%3A30'), 'birth date and time must not be transmitted or persisted')
+      assert.ok(!value.includes('"gender":"female"') && !value.includes('gender=female'), 'birth gender must not be transmitted or persisted')
+    }
     const atlas = await page.getByRole('img', { name: '빗방울 시인 닭', exact: true }).locator('img').evaluate((image: HTMLImageElement) => ({
       src: image.currentSrc, width: image.naturalWidth, height: image.naturalHeight, region: image.parentElement?.getAttribute('data-atlas-region'),
     }))

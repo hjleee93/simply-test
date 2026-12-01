@@ -37,7 +37,7 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
   }
 
   return (
-    <form onSubmit={submit} data-clarity-mask="true" className="clarity-mask space-y-5">
+    <form onSubmit={submit} autoComplete="off" data-clarity-mask="true" className="clarity-mask space-y-5">
       <fieldset>
         <legend className="mb-2 text-sm font-bold">생년월일</legend>
         <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-2">
@@ -54,6 +54,10 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
           {calendar === 'lunar' ? <label><input type="checkbox" checked={leapMonth} onChange={e => setLeapMonth(e.target.checked)} /> 윤달</label> : null}
         </div>
       </fieldset>
+      <aside role="note" aria-label="출생정보 보호 안내" className="rounded-xl border border-ink/10 bg-[#edf4e8] p-3">
+        <p className="text-sm font-bold">생년월일·태어난 시간·성별은 저장하지 않아요.</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">사주 계산은 내 기기에서 진행돼요. 입력한 출생정보를 서버로 전송하거나 보관하지 않아요.</p>
+      </aside>
       <div>
         <label className="text-sm font-bold">태어난 시간
           <input type="time" required={!unknown} disabled={unknown} value={time}
@@ -98,7 +102,7 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
         </label>
         <p className="mt-2 leading-relaxed">자시의 날짜 구분에는 학파별 차이가 있어요. 00시 방식을 선택하면 23시대 일주는 당일, 시주는 다음 날 자시로 계산해요.</p>
       </details>
-      <p className="text-xs leading-relaxed text-muted">입력한 정보는 이 화면에서만 사용하며 서버로 보내거나 저장하지 않아요.</p>
+      {collectContext ? <p className="text-xs leading-relaxed text-muted">선택한 생활 상황도 이 화면에서만 사용하며 서버로 보내거나 저장하지 않아요.</p> : null}
       {error ? <p role="alert" className="text-sm font-bold text-accent">{error}</p> : null}
       <button type="submit" disabled={busy} className={ui.btnPrimary}>{busy ? '캐릭터 찾는 중…' : label}</button>
     </form>
