@@ -60,7 +60,7 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
           onChange={e => setUnknown(e.target.checked)} /> 시간을 몰라요</label>
       </div>
       <label className="block text-sm font-bold">성별
-        <select required value={gender} onChange={e => setGender(e.target.value as BirthInput['gender'] | '')} className={field}>
+        <select aria-label="성별" required value={gender} onChange={e => setGender(e.target.value as BirthInput['gender'] | '')} className={field}>
           <option value="">선택해주세요</option><option value="female">여성</option><option value="male">남성</option>
         </select>
       </label>
