@@ -9,7 +9,7 @@ import { ui } from '../lib/ui'
 
 export default function TestList() {
   const { tests, loading } = useAllTests()
-  const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all')
+  const [activeCategory, setActiveCategory] = useState<CategoryFilter>(() => new URLSearchParams(window.location.search).get('category') === 'saju' ? 'saju' : 'all')
 
   const availableCategories = useMemo(
     () =>
