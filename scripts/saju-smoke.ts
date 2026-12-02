@@ -232,6 +232,7 @@ try {
     await page.clock.runFor(2000)
     await daily.getByText('12월 2일 · 한국시간', { exact: true }).waitFor()
     assert.ok(await daily.getByRole('button', { name: '오늘의 미션 완료!', exact: true }).isVisible(), 'new Korean day opens a new mission')
+    await page.clock.resume()
     await page.getByRole('link', { name: '🎒 아이템 꾸미기', exact: true }).click()
     await equipment.getByRole('button', { name: '목 아이템 보기', exact: true }).click()
     await equipment.getByRole('button', { name: '초록 키링 장착', exact: true }).click()
