@@ -103,7 +103,7 @@ try {
     assert.ok((await readFile(path)).length > 2000)
     const rhythms = page.getByRole('region', { name: '본캐와 부캐의 세 가지 리듬', exact: true })
     await rhythms.locator('summary').first().click()
-    assert.ok(await rhythms.getByText('본캐 설정', { exact: true }).isVisible())
+    assert.ok(await rhythms.locator('details').first().getByText('본캐 설정', { exact: true }).isVisible())
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'mobile horizontal overflow')
     await page.screenshot({ path: 'test-results/saju-dual-result-' + viewport.width + '.png', fullPage: true })
     await page.reload()
