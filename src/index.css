@@ -231,6 +231,11 @@
 }
 
 .saju-equip-pop { animation: saju-equip-pop 420ms ease-out; }
+.saju-fold-summary { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; list-style: none; min-height: 44px; }
+.saju-fold-summary::-webkit-details-marker { display: none; }
+.saju-fold-summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; border-radius: 8px; }
+.saju-fold-chevron { flex-shrink: 0; font-size: 1.2rem; transition: transform 180ms ease; }
+details[open] > .saju-fold-summary > .saju-fold-chevron { transform: rotate(180deg); }
 .saju-mission-cheer { animation: saju-mission-cheer 650ms ease-in-out both; }
 
 @keyframes saju-equip-pop {
@@ -246,4 +251,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .saju-equip-pop, .saju-mission-cheer { animation: none; }
+  .saju-fold-chevron { transition: none; }
 }

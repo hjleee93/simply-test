@@ -16,6 +16,8 @@ import SajuElements from './SajuElements'
 import SajuDaily from './SajuDaily'
 import SajuFriends, { SajuFriendCard } from './SajuFriends'
 import SajuRecommendations from './SajuRecommendations'
+import SajuDeviceProfile from './SajuDeviceProfile'
+import { saveBirthToDevice } from '../../lib/saju/saved-birth.mjs'
 import { equipmentFor, readPlayState, writePlayState } from '../../lib/saju/play.mjs'
 import type { SajuPlayState } from '../../lib/saju/play.mjs'
 import { lifeContextStory } from '../../lib/saju/life-context.mjs'
@@ -36,18 +38,25 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
   const [compareOpen, setCompareOpen] = useState(false)
   const [friend, setFriend] = useState<SajuReading | null>(null)
   const [lifeContext, setLifeContext] = useState<LifeContext>()
+  const [birthInput, setBirthInput] = useState<BirthInput | null>(null)
   const shareRef = useRef<HTMLDivElement>(null)
   const character = reading ? test.results.find(result => result.saju?.index === reading.characterIndex) : undefined
   const invalidSharedLink = !preview && params.has('c') && !decodeReading(params.toString())
 
-  function submit(input: BirthInput, currentContext?: LifeContext) {
+  function submit(input: BirthInput, currentContext?: LifeContext, saveToDevice = false) {
     const next = calculateSaju(input)
     const matched = test.results.find(result => result.saju?.index === next.characterIndex)
     if (!matched) throw new Error('이 일주의 캐릭터가 아직 등록되지 않았어요.')
+    if (saveToDevice && !preview) {
+      let saved = false
+      try { saved = saveBirthToDevice(window.localStorage, input) } catch { /* 아래에서 저장 제한을 안내한다. */ }
+      if (!saved) throw new Error('이 브라우저에는 저장할 수 없어요. 저장 선택을 해제하면 결과를 볼 수 있어요.')
+    }
+    setBirthInput({ ...input })
     setReading(next); setPlay(savedPlay(next, preview)); setPlayNotice(''); setFriend(null); setCompareOpen(false); setLifeContext(currentContext)
     if (!preview) {
       setParams(encodeReading(next), { replace: true })
-      // 생년월일시·성별·생활 상황은 저장하지 않고, 나온 캐릭터만 남긴다.
+      // 서버에는 생년월일시·성별·생활 상황을 보내지 않고, 나온 캐릭터만 남긴다.
       trackTestComplete(test.id, matched.id)
       void saveTestResult({
         visitorId: getVisitorId(),
@@ -59,7 +68,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
   }
 
   function reset() {
-    setReading(null); setPlay(savedPlay(null, preview)); setPlayNotice(''); setFriend(null); setCompareOpen(false); setLifeContext(undefined)
+    setReading(null); setBirthInput(null); setPlay(savedPlay(null, preview)); setPlayNotice(''); setFriend(null); setCompareOpen(false); setLifeContext(undefined)
     if (!preview) setParams({}, { replace: true })
   }
 
@@ -70,7 +79,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
       <p className="mt-3 text-sm leading-relaxed text-muted">태어난 순간의 사주를 귀여운 캐릭터로 만나보세요.<br />태어난 날로 기본 캐릭터를 찾고, 계절과 시간으로 이야기를 더해요.</p>
     </div>
     {invalidSharedLink ? <p role="alert" className="mb-4 text-sm text-accent">공유 주소가 올바르지 않아요. 내 정보로 다시 시작해주세요.</p> : null}
-    <SajuBirthForm onSubmit={submit} collectContext />
+    <SajuBirthForm onSubmit={submit} collectContext allowDeviceSave={!preview} />
   </div>
 
   const dominant = reading.dominant
@@ -101,6 +110,11 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
     setPlayNotice('지금은 이 창에서만 반영돼요. 다시 열면 꾸미기와 완료 표시가 초기화될 수 있어요.')
   }
 
+  function openDetail(id: string) {
+    const detail = document.getElementById(id)
+    if (detail instanceof HTMLDetailsElement) detail.open = true
+  }
+
   return <div data-clarity-mask="true" className="clarity-mask mx-auto max-w-[480px] space-y-6">
     <div ref={shareRef} role="region" aria-label="나의 사주 캐릭터 카드" data-equipped-item={equipment?.item ?? ''} className="rounded-3xl border border-ink/10 p-5 text-center transition-colors duration-300 motion-reduce:transition-none" style={{ backgroundColor: background }}>
       <p className="text-xs font-bold text-muted">내 사주를 캐릭터로 풀이하면?</p>
@@ -117,15 +131,26 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
 
     <nav aria-label="결과 페이지 바로가기" className="flex flex-wrap justify-center gap-2 text-xs font-bold">
       <a className="rounded-full border border-ink/15 bg-white px-3 py-2" href="#saju-daily">✨ 오늘의 미션</a>
-      <a className="rounded-full border border-ink/15 bg-white px-3 py-2" href="#saju-elements">🎒 아이템 꾸미기</a>
+      <a className="rounded-full border border-ink/15 bg-white px-3 py-2" href="#saju-elements" onClick={() => openDetail('saju-elements')}>🎒 아이템 꾸미기</a>
+      <a className="rounded-full border border-ink/15 bg-white px-3 py-2" href="#saju-reading" onClick={() => openDetail('saju-reading')}>📖 상세 풀이</a>
       {!preview ? <a className="rounded-full border border-ink/15 bg-white px-3 py-2" href="#saju-recommendations">💌 다음 테스트</a> : null}
     </nav>
     {playNotice ? <p role="status" className="text-xs leading-relaxed text-muted">{playNotice}</p> : null}
     <SajuDaily key={'daily-' + character.id + reading.counts.join('.')} reading={reading} character={character} preview={preview}
       completedDay={play.completedDay} onComplete={completedDay => updatePlay({ ...play, completedDay })} />
+    {!preview ? <SajuDeviceProfile key={'profile-' + character.id} input={birthInput} onLoad={input => submit(input)} /> : null}
+    <section className={ui.sticker} aria-label="내 캐릭터 핵심 요약">
+      <h2 className="text-sm font-bold">내 캐릭터, 이것만 기억해요</h2>
+      <p className="mt-2 text-sm leading-relaxed">✦ {basic.strengths[0]}</p>
+      <p className="mt-2 text-sm leading-relaxed">💡 {basic.advice}</p>
+    </section>
     <SajuElements key={'elements-' + character.id + reading.counts.join('.')} reading={reading} character={character} equipment={equipment}
       onEquip={selection => updatePlay({ ...play, equipment: selection })} />
 
+    <details id="saju-reading" className="scroll-mt-20 rounded-2xl border border-ink/10 bg-white p-4">
+      <summary className="saju-fold-summary cursor-pointer"><span><span className="block text-base font-bold">📖 내 사주 자세히 보기</span>
+        <span className="mt-1 block text-xs leading-relaxed text-muted">캐릭터가 나온 이유 · 성향 · 보완점 · 사주 글자</span></span><span className="saju-fold-chevron" aria-hidden>⌄</span></summary>
+      <div className="mt-4 space-y-4">
     <section className={ui.sticker}>
       <h2 className="mb-2 font-bold">이 캐릭터가 나온 이유</h2>
       <SajuReadingGuide basic={basic} full={full} />
@@ -204,13 +229,16 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
       </li>)}</ul>
       <p className="mt-4 text-xs leading-relaxed text-muted">공개 전사본의 해당 장을 참고했어요. 모든 고전·현대 서적을 완독하거나 전문가 감수를 받았다는 뜻은 아니에요. 격국·용신·병약의 자동 판정은 포함하지 않아요.</p>
     </details>
+      </div>
+    </details>
 
     <SajuFriends selfIndex={reading.characterIndex} harmony={good} tension={tension} />
 
     <SajuMbti type={character.saju.mbti} basic={basic} />
 
     {lifeStory ? <section className={ui.sticker + ' clarity-mask'} data-clarity-mask="true">
-      <h2 className="font-bold">지금 내 일상에 맞춰 읽으면</h2>
+      <details><summary className="saju-fold-summary cursor-pointer"><span className="font-bold">지금 내 일상에 맞춰 읽으면</span><span className="saju-fold-chevron" aria-hidden>⌄</span></summary>
+      <div className="mt-3">
       <p className="mt-2 text-xs text-muted">직접 선택한 상황: {lifeStory.labels.join(' · ') || '쌍둥이'}</p>
       <div className="mt-4 space-y-4">{lifeStory.paragraphs.map(item => <div key={item.title}>
         <h3 className="text-sm font-bold">{item.title}</h3><p className="mt-2 text-sm leading-relaxed">{item.text}</p>
@@ -219,6 +247,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
         <p className="mt-2 text-sm leading-relaxed">{lifeStory.reflection}</p></div>
       {lifeStory.twinsNote ? <p className="mt-3 text-sm leading-relaxed">{lifeStory.twinsNote}</p> : null}
       <p className="mt-3 text-xs leading-relaxed text-muted">{lifeStory.basis} 합격·이직·수입·결혼 시기를 예측하는 내용은 아니에요.</p>
+      </div></details>
     </section> : null}
 
     <section className={ui.sticker}>
@@ -228,7 +257,7 @@ export default function SajuExperience({ test, preview = false }: { test: TestDe
       {compareOpen ? <div className="mt-5">
         <SajuBirthForm label="친구 캐릭터와 상성 보기" onSubmit={input => { setFriend(calculateSaju(input)) }} />
         {friendCharacter && affinity ? <div className="mt-5 rounded-xl bg-cream-dark/50 p-4">
-          <SajuFriendCard selfIndex={reading.characterIndex} character={friendCharacter} />
+          <SajuFriendCard selfIndex={reading.characterIndex} character={friendCharacter} expanded />
           <p className="mt-2 text-xs text-muted">두 사람의 일주 관계를 활용한 캐릭터 비교이며 종합 사주 궁합 판정은 아니에요.</p>
           {comparison ? <div className="mt-4 border-t border-ink/10 pt-4">
             <h3 className="text-sm font-bold">두 원국을 함께 보면</h3>

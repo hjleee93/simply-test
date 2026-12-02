@@ -6,10 +6,39 @@ import { dailyFortune, elementInventory, koreanDateKey } from '../src/lib/saju/d
 import { characterFriendship } from '../src/lib/saju/friendship.mjs'
 import { equipmentFor, playStorageKey, readPlayState, writePlayState } from '../src/lib/saju/play.mjs'
 import { recommendSajuTests } from '../src/lib/saju/recommendations'
+import { SAVED_BIRTH_KEY, readSavedBirth, saveBirthToDevice, deleteSavedBirth } from '../src/lib/saju/saved-birth.mjs'
 import type { TestDefinition } from '../src/types/test'
 import { createSajuResults, validateSajuResults } from '../src/lib/saju/catalog'
 
 const birth: BirthInput = { date: '1986-05-29', time: '12:30', gender: 'female', calendar: 'solar', leapMonth: false, dayBoundary: 'midnight' }
+
+test('explicit birth saving round-trips exact input conventions and excludes unrelated data', () => {
+  const values = new Map<string, string>([['unrelated', 'keep']])
+  const storage = { getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value) }, removeItem: (key: string) => { values.delete(key) } }
+  assert.equal(readSavedBirth(storage), null)
+  for (const input of [birth, { ...birth, time: null, dayBoundary: 'zi' as const, gender: 'male' as const },
+    { ...birth, date: '2017-05-01', calendar: 'lunar' as const, leapMonth: true }]) {
+    assert.ok(saveBirthToDevice(storage, { ...input, privateContext: 'not saved' } as BirthInput))
+    assert.deepEqual(readSavedBirth(storage), input)
+    assert.ok(!values.get(SAVED_BIRTH_KEY)!.includes('privateContext'))
+  }
+  assert.ok(deleteSavedBirth(storage))
+  assert.equal(readSavedBirth(storage), null)
+  assert.equal(values.get('unrelated'), 'keep')
+})
+
+test('saved birth validation rejects corrupt data and handles blocked device storage', () => {
+  for (const value of ['bad json', JSON.stringify({ version: 2, input: birth }),
+    JSON.stringify({ version: 1, input: { ...birth, date: '1986-02-30' } }), JSON.stringify({ version: 1, input: { ...birth, time: '24:01' } })]) {
+    assert.equal(readSavedBirth({ getItem: () => value }), null)
+  }
+  const blocked = { getItem: () => { throw Error('blocked') }, setItem: () => { throw Error('blocked') }, removeItem: () => { throw Error('blocked') } }
+  assert.equal(readSavedBirth(blocked), null)
+  assert.equal(saveBirthToDevice(blocked, birth), false)
+  assert.equal(deleteSavedBirth(blocked), false)
+  assert.throws(() => saveBirthToDevice({ setItem: () => { throw Error('must not write invalid birth') } }, { ...birth, date: 'bad' }))
+})
 
 test('all fifteen accessories resolve and invalid equipment is discarded', () => {
   const items = new Set<string>()

@@ -5,9 +5,9 @@ import { ui } from '../../lib/ui'
 export default function SajuMbti({ type, basic }: { type: string; basic: BasicInterpretation }) {
   const story = mbtiCharacterStory(type)
   return <section className={ui.sticker} aria-label="MBTI 캐릭터 상세 설명">
-    <h2 className="font-bold">MBTI로 비유하면?</h2>
-    <p className="mt-3 text-3xl font-bold">{type} 느낌</p>
-    <p className="mt-2 text-base font-bold text-accent">{story.title}</p>
+    <details><summary className="saju-fold-summary cursor-pointer"><span><span className="block font-bold">MBTI로 비유하면? · {type} 느낌</span>
+      <span className="mt-1 block text-xs text-muted">{story.title}</span></span><span className="saju-fold-chevron" aria-hidden>⌄</span></summary>
+    <div className="mt-3">
     <p className="mt-3 text-sm leading-relaxed">{story.intro}</p>
     <div className="mt-4 grid gap-2 sm:grid-cols-2">
       {story.preferences.map(item => <div key={item.letter} className="rounded-xl bg-cream-dark/40 p-3">
@@ -28,5 +28,6 @@ export default function SajuMbti({ type, basic }: { type: string; basic: BasicIn
         : `운영자가 이 캐릭터의 행동과 분위기에 ${type} 비유를 붙였어요. 일지 본기 ${basic.principalRole}에 사용하는 기본 비유와는 별도로 정한 설정이에요.`}</p>
     </details>
     <p className="mt-3 text-xs leading-relaxed text-muted">사주 캐릭터를 MBTI에 빗댄 창작 설명이에요. 실제 내 MBTI를 판정한 결과는 아니에요.</p>
+    </div></details>
   </section>
 }
