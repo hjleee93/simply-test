@@ -8,6 +8,7 @@ import { fetchAdminTest, upsertAdminTest } from '../../lib/adminTests'
 import { createSajuResults, SAJU_ATLAS_URL, SAJU_DESCRIPTION, SAJU_TEST_ID, SAJU_TITLE, validateSajuResults } from '../../lib/saju/catalog'
 import { basicInterpretation, CLASSICAL_SOURCES, INTERPRETATION_VERSION } from '../../lib/saju/interpretation.mjs'
 import { findCharacterMatches } from '../../lib/saju/engine.mjs'
+import { prepareAdminImage } from '../../lib/prepareAdminImage'
 import { uploadAdminImage } from '../../lib/uploadAdminImage'
 import { ui } from '../../lib/ui'
 import type { TestDefinition, TestResult } from '../../types/test'
@@ -126,7 +127,8 @@ export default function AdminSajuEdit() {
     try {
       let completed = 0
       for (const { file, index } of entries) {
-        const url = await uploadAdminImage(file, 'thumbnail', id)
+        const prepared = await prepareAdminImage(file, 'thumbnail')
+        const url = await uploadAdminImage(prepared, 'thumbnail', id)
         setResults(current => current.map(result => result.saju?.index === index ? { ...result, characterImage: url } : result))
         completed++
         setMessage(`이미지 ${completed}/${entries.length}개 등록 중…`)
@@ -160,7 +162,7 @@ export default function AdminSajuEdit() {
         <label className="text-sm font-bold sm:col-span-2">소개<textarea className={field} value={description} onChange={e => setDescription(e.target.value)} rows={2} /></label>
         <AdminImageUpload label="썸네일" kind="thumbnail" testId={id} value={thumbnail} onChange={setThumbnail} />
         <AdminImageUpload label="공유 미리보기 이미지" kind="og" testId={id} value={ogImage} onChange={setOgImage} onDimensions={setOgSize} />
-        <AdminImageUpload label="60종 전체 시안 · 6열 × 10행" kind="thumbnail" testId={id}
+        <AdminImageUpload label="60종 전체 시안 · 6열 × 10행" kind="thumbnail" testId={id} optimize={false}
           value={results[0]?.saju?.atlasUrl ?? ''}
           hint="기존 1024×1536 시안을 올리면 각 칸을 캐릭터에 연결해요. 개별 이미지를 등록한 캐릭터는 개별 이미지가 먼저 보여요."
           onChange={url => setResults(current => current.map(result => ({ ...result, saju: { ...result.saju!, atlasUrl: url, atlasLayout: 'original' } })))} />

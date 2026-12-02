@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { resolveCharacterImage } from '../lib/characters'
 import type { AdminImageKind } from '../lib/imageUpload'
+import { prepareAdminImage } from '../lib/prepareAdminImage'
 import { uploadAdminImage } from '../lib/uploadAdminImage'
 
 interface AdminImageUploadProps {
@@ -14,6 +15,8 @@ interface AdminImageUploadProps {
   placeholder?: string
   onDimensions?: (size: { width: number; height: number }) => void
   compact?: boolean
+  /** 사주 전체 시안처럼 픽셀 크기를 유지해야 하면 false */
+  optimize?: boolean
 }
 
 function fieldClassName() {
@@ -46,6 +49,7 @@ export default function AdminImageUpload({
   placeholder,
   onDimensions,
   compact = false,
+  optimize = true,
 }: AdminImageUploadProps) {
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
@@ -63,9 +67,10 @@ export default function AdminImageUpload({
     setUploading(true)
     setError('')
     try {
+      const prepared = await prepareAdminImage(file, kind, optimize)
       const [url, size] = await Promise.all([
-        uploadAdminImage(file, kind, testId),
-        onDimensions ? readImageSize(file) : Promise.resolve(null),
+        uploadAdminImage(prepared, kind, testId),
+        onDimensions ? readImageSize(prepared) : Promise.resolve(null),
       ])
       onChange(url)
       if (size) onDimensions?.(size)
