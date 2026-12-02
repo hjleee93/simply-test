@@ -4,10 +4,11 @@ import type { BirthInput } from '../../lib/saju/engine.mjs'
 import { ACTIVITY_OPTIONS, RELATIONSHIP_OPTIONS, FOCUS_OPTIONS } from '../../lib/saju/life-context.mjs'
 import type { LifeContext } from '../../lib/saju/life-context.mjs'
 import { ui } from '../../lib/ui'
+import SajuDeviceProfile from './SajuDeviceProfile'
 
 const field = 'mt-1 min-w-0 w-full rounded-xl border border-ink/15 bg-white px-3 py-3 text-base'
-export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭터 만나기', collectContext = false }: {
-  onSubmit: (input: BirthInput, context?: LifeContext) => void | Promise<void>; label?: string; collectContext?: boolean
+export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭터 만나기', collectContext = false, allowDeviceSave = false }: {
+  onSubmit: (input: BirthInput, context?: LifeContext, saveToDevice?: boolean) => void | Promise<void>; label?: string; collectContext?: boolean; allowDeviceSave?: boolean
 }) {
   const [year, setYear] = useState('')
   const [month, setMonth] = useState('')
@@ -20,6 +21,7 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
   const [dayBoundary, setDayBoundary] = useState<BirthInput['dayBoundary']>('midnight')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [saveToDevice, setSaveToDevice] = useState(false)
   const [lifeContext, setLifeContext] = useState<LifeContext>({ activity: '', relationship: '', focus: '', twins: false })
 
   async function submit(event: FormEvent) {
@@ -31,13 +33,18 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
         date: [year, month.padStart(2, '0'), day.padStart(2, '0')].join('-'),
         calendar, leapMonth: calendar === 'lunar' && leapMonth,
         time: unknown ? null : time, gender, dayBoundary,
-      }, collectContext ? lifeContext : undefined)
+      }, collectContext ? lifeContext : undefined, allowDeviceSave && saveToDevice)
     } catch (err) { setError(err instanceof Error ? err.message : '입력한 정보를 확인해주세요.') }
     finally { setBusy(false) }
   }
 
   return (
     <form onSubmit={submit} autoComplete="off" data-clarity-mask="true" className="clarity-mask space-y-5">
+      {allowDeviceSave ? <SajuDeviceProfile onLoad={input => {
+        const [y, m, d] = input.date.split('-')
+        setYear(y); setMonth(String(Number(m))); setDay(String(Number(d))); setTime(input.time ?? ''); setUnknown(input.time === null)
+        setCalendar(input.calendar); setLeapMonth(input.leapMonth); setGender(input.gender); setDayBoundary(input.dayBoundary); setError('')
+      }} /> : null}
       <fieldset>
         <legend className="mb-2 text-sm font-bold">생년월일</legend>
         <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-2">
@@ -55,8 +62,8 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
         </div>
       </fieldset>
       <aside role="note" aria-label="출생정보 보호 안내" className="rounded-xl border border-ink/10 bg-[#edf4e8] p-3">
-        <p className="text-sm font-bold">생년월일·태어난 시간·성별은 저장하지 않아요.</p>
-        <p className="mt-1 text-xs leading-relaxed text-muted">사주 계산은 내 기기에서 진행돼요. 입력한 출생정보는 서버로 보내지 않고, 나온 캐릭터만 기록해요.</p>
+        <p className="text-sm font-bold">출생정보는 서버로 보내지 않아요.</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">사주 계산은 내 기기에서 진행해요. {allowDeviceSave ? '기본은 저장하지 않으며, 직접 저장을 선택한 경우에만 이 브라우저에 보관해요.' : '이 입력창의 출생정보는 보관하지 않아요.'} 나온 캐릭터만 기록해요.</p>
       </aside>
       <div className="min-w-0 max-w-full overflow-x-hidden">
         <label className="block w-full min-w-0 max-w-full text-sm font-bold">태어난 시간
@@ -104,6 +111,10 @@ export default function SajuBirthForm({ onSubmit, label = '나의 사주 캐릭�
         <p className="mt-2 leading-relaxed">자시의 날짜 구분에는 학파별 차이가 있어요. 00시 방식을 선택하면 23시대 일주는 당일, 시주는 다음 날 자시로 계산해요.</p>
       </details>
       {collectContext ? <p className="text-xs leading-relaxed text-muted">선택한 생활 상황도 이 화면에서만 사용하며 서버로 보내거나 저장하지 않아요.</p> : null}
+      {allowDeviceSave ? <label className="flex items-start gap-2 rounded-xl border border-ink/10 p-3 text-sm">
+        <input aria-label="내 사주를 이 기기에 저장하기" className="mt-1 shrink-0" type="checkbox" checked={saveToDevice} onChange={event => setSaveToDevice(event.target.checked)} />
+        <span><span className="font-bold">내 사주를 이 기기에 저장하기</span><span className="mt-1 block text-xs leading-relaxed text-muted">생년월일·생시·성별과 양력/음력·계산 기준을 이 브라우저에만 저장해 다음에 불러와요. 공용 기기에서는 선택하지 마세요.</span></span>
+      </label> : null}
       {error ? <p role="alert" className="text-sm font-bold text-accent">{error}</p> : null}
       <button type="submit" disabled={busy} className={ui.btnPrimary}>{busy ? '캐릭터 찾는 중…' : label}</button>
     </form>

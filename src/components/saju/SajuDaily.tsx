@@ -33,11 +33,13 @@ export default function SajuDaily({ reading, preview, character, completedDay, o
     </div>
     <p className="mt-4 text-xl font-bold leading-snug">{fortune.title}</p>
     <p className="mt-2 text-sm leading-relaxed">{fortune.message}</p>
-    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+    <details className="mt-3 rounded-xl bg-white/70 p-3"><summary className="saju-fold-summary cursor-pointer text-xs font-bold"><span>일상·관계 힌트와 오늘의 아이템 보기</span><span className="saju-fold-chevron" aria-hidden>⌄</span></summary>
+    <div className="mt-3 grid gap-3 sm:grid-cols-2">
       <div className="rounded-xl bg-white/80 p-3"><h3 className="text-sm font-bold">📝 일과 일상 힌트</h3><p className="mt-2 text-sm leading-relaxed">{fortune.work}</p></div>
       <div className="rounded-xl bg-white/80 p-3"><h3 className="text-sm font-bold">💬 관계 힌트</h3><p className="mt-2 text-sm leading-relaxed">{fortune.relationship}</p></div>
     </div>
     <div className="mt-3 rounded-xl bg-white/80 p-3"><h3 className="text-sm font-bold">🎒 오늘의 행운 아이템</h3><p className="mt-2 text-sm font-bold">{fortune.item} · {fortune.color}</p><p className="mt-1 text-xs text-muted">갖고 있는 비슷한 소품을 오늘의 기분 전환 아이템으로 골라보세요.</p></div>
+    </details>
     <div className="mt-3 rounded-xl border border-dashed border-ink/20 p-3"><h3 className="text-sm font-bold">✨ 오늘의 작은 미션</h3><p className="mt-2 text-sm leading-relaxed">{fortune.mission}</p>
       {complete ? <div role="status" className="mt-3 rounded-xl bg-white/90 p-3">
         <div key={dateKey} className="saju-mission-cheer flex items-center gap-3"><div className="shrink-0"><SajuAvatar character={character} small /></div>
