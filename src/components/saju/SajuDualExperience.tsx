@@ -90,14 +90,14 @@ export default function SajuDualExperience({ test }: { test: TestDefinition }) {
   return <div data-clarity-mask="true" className="clarity-mask mx-auto max-w-[480px] space-y-5">
     <div ref={shareRef} role="region" aria-label="본캐와 부캐 비교 카드" className="rounded-3xl border border-ink/10 bg-[#fff7ef] p-4 text-center">
       <p className="text-xs font-bold text-muted">{DUAL_TITLE}</p>
-      <h1 className="mt-3 text-xl font-bold leading-snug">{result.headline}</h1>
+      <h1 className="mt-3 break-keep text-xl font-bold leading-snug">{result.headline}</h1>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="min-w-0 rounded-2xl bg-[#e3efdf] p-3"><p className="mb-3 text-xs font-bold">사주 본캐</p><SajuAvatar character={main} />
-          <p className="mt-3 text-sm font-bold">{main.title}</p><p className="mt-1 text-xs text-muted">{result.basic.dayName}</p></div>
+          <p className="mt-3 break-keep text-sm font-bold">{main.title}</p><p className="mt-1 text-xs text-muted">{result.basic.dayName}</p></div>
         <div className="min-w-0 rounded-2xl bg-[#ffe1d7] p-3"><p className="mb-3 text-xs font-bold">현실 부캐</p><SajuAvatar character={{ ...alt, title: result.profile.title }} />
-          <p className="mt-3 text-sm font-bold">{result.profile.title}</p><p className="mt-1 text-xs text-muted">8가지 일상 선택으로 만난 모습</p></div>
+          <p className="mt-3 break-keep text-sm font-bold">{result.profile.title}</p><p className="mt-1 break-keep text-xs text-muted">8가지 일상 선택으로 만난 모습</p></div>
       </div>
-      <p className="mt-4 text-sm font-bold leading-relaxed">{result.profile.line}</p><p className="mt-3 text-xs font-bold text-muted">심플리테스트 · Simply Test</p>
+      <p className="mt-4 break-keep text-sm font-bold leading-relaxed">{result.profile.line}</p><p className="mt-3 text-xs font-bold text-muted">심플리테스트 · Simply Test</p>
     </div>
     <ResultShareActions shareRef={shareRef} thresholdPercent={0} resultTitle={main.title + ' × ' + result.profile.title} shareText={DUAL_TITLE + ' · ' + main.title + ' × ' + result.profile.title} shareTitle={DUAL_TITLE} testId={test.id} resultId={'alt-' + result.profile.id} />
     <section className={ui.sticker} aria-label="두 모습의 비교 요약"><h2 className="text-base font-bold">닮은 나, 새롭게 보이는 나</h2>
