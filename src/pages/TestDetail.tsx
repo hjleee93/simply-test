@@ -11,6 +11,8 @@ import { formatCount, VIEW_COUNT_DISPLAY_MIN } from '../lib/trending'
 import { useTest, useViewCount } from '../lib/useTests'
 import { incrementTestView } from '../lib/supabase'
 import { ui } from '../lib/ui'
+import { DUAL_TEST_ID } from '../lib/saju/dual-content'
+import SajuDualThumbnail from '../components/saju/SajuDualThumbnail'
 
 function EmptyState({ message, onAction, actionLabel }: { message: string; onAction: () => void; actionLabel: string }) {
   return (
@@ -55,6 +57,7 @@ export default function TestDetail() {
   const estimatedMinutes = Math.max(1, Math.ceil(questionCount / 10))
   const isHalloween = test.resultTemplate === 'halloween'
   const isSaju = test.resultTemplate === 'saju'
+  const isDual = test.id === DUAL_TEST_ID
   const isMeme = test.resultTemplate === 'meme'
   const pageTheme = isHalloween ? 'halloween' : isMeme ? 'meme' : 'default'
   const thumbnailChar = test.thumbnailCharacter ?? 'adapted'
@@ -142,7 +145,7 @@ export default function TestDetail() {
               </picture>
             ) : (
               <div className="mx-auto mb-4 flex aspect-square w-full max-h-[360px] items-center justify-center overflow-hidden rounded-md bg-transparent">
-                <picture className="h-full w-full">
+                {isDual ? <SajuDualThumbnail test={test} /> : <picture className="h-full w-full">
                   {thumbnailWebp ? <source srcSet={thumbnailWebp} type="image/webp" /> : null}
                   <img
                     src={thumbnailSrc}
@@ -151,7 +154,7 @@ export default function TestDetail() {
                     height={288}
                     className="h-full w-full object-contain"
                   />
-                </picture>
+                </picture>}
               </div>
             )}
             {isHalloween ? (
@@ -166,7 +169,7 @@ export default function TestDetail() {
               {test.description}
             </p>
             <p className={`mt-3 text-[13px] font-bold ${isHalloween ? 'text-[#ffd59a]' : 'text-muted'}`}>
-              {isSaju ? '생년월일시 입력 · 60일주 캐릭터' : `${questionCount}문항 · 약 ${estimatedMinutes}분 · 결과 ${test.results.length}개`}
+              {isDual ? '생년월일시 입력 + 일상 질문 8개 · 본캐 60종 × 부캐 8유형' : isSaju ? '생년월일시 입력 · 60일주 캐릭터' : `${questionCount}문항 · 약 ${estimatedMinutes}분 · 결과 ${test.results.length}개`}
             </p>
             {viewCount !== null && viewCount >= VIEW_COUNT_DISPLAY_MIN ? (
               <p
@@ -194,7 +197,7 @@ export default function TestDetail() {
           navigate(`/tests/${test.id}/play`)
         }}
       >
-        {isSaju ? '나의 사주 캐릭터 만나기' : isMeme ? '문제 풀기' : '시작하기'}
+        {isDual ? '본캐와 부캐 만나기' : isSaju ? '나의 사주 캐릭터 만나기' : isMeme ? '문제 풀기' : '시작하기'}
       </button>
 
       <div className="mt-4">

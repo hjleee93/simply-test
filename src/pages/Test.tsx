@@ -15,8 +15,10 @@ import {
 } from '../lib/testSession'
 import { ui } from '../lib/ui'
 import type { Gender, Question as QuestionType, TestAnswers } from '../types/test'
+import { DUAL_TEST_ID } from '../lib/saju/dual-content'
 
 const SajuExperience = lazy(() => import('../components/saju/SajuExperience'))
+const SajuDualExperience = lazy(() => import('../components/saju/SajuDualExperience'))
 
 export default function Test() {
   const { slug } = useParams<{ slug: string }>()
@@ -60,7 +62,7 @@ export default function Test() {
   if (test?.resultTemplate === 'saju') {
     return <PageLayout backTo={`/tests/${test.id}`} backLabel="소개">
       <Suspense fallback={<p className="py-12 text-center">사주 캐릭터 불러오는 중…</p>}>
-        <SajuExperience key={test.id} test={test} />
+        {test.id === DUAL_TEST_ID ? <SajuDualExperience key={test.id} test={test} /> : <SajuExperience key={test.id} test={test} />}
       </Suspense>
     </PageLayout>
   }

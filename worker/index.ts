@@ -11,6 +11,7 @@ import {
 import ogConfig from '../src/lib/og.json'
 import { allowedCdnUrl, MEDIA_PROXY_PATH } from '../src/lib/mediaProxy'
 import { handleImageUpload } from './upload'
+import { DUAL_DESCRIPTION, DUAL_LAUNCH_AT, DUAL_TEST_ID, DUAL_TITLE } from '../src/lib/saju/dual-content'
 
 interface Env {
   SUPABASE_URL: string
@@ -136,11 +137,13 @@ async function fetchTestOg(env: Env, testId: string): Promise<TestOgRow | null> 
   const { data, error } = await supabase
     .from('tests')
     .select('id, title, description, character, og_image, og_image_width, og_image_height')
-    .eq('id', testId)
+    .eq('id', testId === DUAL_TEST_ID ? 'saju-character-test' : testId)
     .lte('publish_at', new Date().toISOString())
     .maybeSingle()
 
   if (error) throw error
+  if (testId === DUAL_TEST_ID) return data && Date.now() >= Date.parse(DUAL_LAUNCH_AT)
+    ? { ...data, id: DUAL_TEST_ID, title: DUAL_TITLE, description: DUAL_DESCRIPTION } : null
   return data
 }
 
@@ -218,6 +221,7 @@ async function handleMissingTestPage(
 }
 
 async function handleTestHtml(request: Request, env: Env, testId: string): Promise<Response> {
+  if (testId === DUAL_TEST_ID) return handleMissingTestPage(request, env, testId, new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/html' } }))
   const assetResponse = await env.ASSETS.fetch(request)
   const contentType = assetResponse.headers.get('content-type') ?? ''
   if (!assetResponse.ok) {
@@ -265,7 +269,13 @@ async function fetchPublishedTests(env: Env): Promise<TestRow[]> {
     .order('publish_at', { ascending: false })
 
   if (error) throw error
-  return data ?? []
+  const rows = data ?? []
+  const source = rows.find(test => test.id === 'saju-character-test')
+  if (source && !rows.some(test => test.id === DUAL_TEST_ID) && Date.now() >= Date.parse(DUAL_LAUNCH_AT)) {
+    return [{ ...source, id: DUAL_TEST_ID, title: DUAL_TITLE, description: DUAL_DESCRIPTION,
+      publish_at: new Date(Math.max(Date.parse(source.publish_at), Date.parse(DUAL_LAUNCH_AT))).toISOString() }, ...rows]
+  }
+  return rows
 }
 
 async function handleSitemap(request: Request, env: Env): Promise<Response> {

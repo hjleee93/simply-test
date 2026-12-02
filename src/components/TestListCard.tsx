@@ -4,6 +4,8 @@ import { getPlayQuestionCount } from '../lib/questionSample'
 import { getCategoryMeta } from '../lib/testCategories'
 import { displayViewCount, isNewTest } from '../lib/trending'
 import type { TestDefinition } from '../types/test'
+import { DUAL_TEST_ID } from '../lib/saju/dual-content'
+import SajuDualThumbnail from './saju/SajuDualThumbnail'
 
 interface TestListCardProps {
   test: TestDefinition
@@ -40,7 +42,7 @@ export default function TestListCard({
           onDark ? 'bg-[#211044]' : 'bg-transparent'
         }`}
       >
-        <picture className="h-full w-full">
+        {test.id === DUAL_TEST_ID ? <SajuDualThumbnail test={test} /> : <picture className="h-full w-full">
           {webpSrc ? <source srcSet={webpSrc} type="image/webp" /> : null}
           <img
             src={resolveCharacterImage(thumbnailChar)}
@@ -52,7 +54,7 @@ export default function TestListCard({
             fetchPriority={priority ? 'high' : 'low'}
             className={`h-full w-full transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-[1.04] ${isHalloween ? 'object-cover' : 'object-contain'}`}
           />
-        </picture>
+        </picture>}
         {isNew ? (
           <span className="absolute left-1.5 top-1.5 rounded bg-accent px-1.5 py-0.5 text-[10px] font-black leading-none text-white">
             NEW

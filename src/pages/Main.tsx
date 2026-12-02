@@ -27,7 +27,7 @@ function SectionHeader({ title, action }: { title: string; action?: ReactNode })
 
 export default function Main() {
   const { tests, loading } = useHomeTests()
-  const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all')
+  const [activeCategory, setActiveCategory] = useState<CategoryFilter>(() => new URLSearchParams(window.location.search).get('category') === 'saju' ? 'saju' : 'all')
 
   // tests는 공개 최신순으로 온다. 사주는 아래 탭에서만 보여준다.
   const regularTests = useMemo(() => tests.filter((test) => !isSajuTest(test)), [tests])

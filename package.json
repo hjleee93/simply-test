@@ -11,7 +11,7 @@
     "seed:tests": "tsx scripts/seed-tests.ts",
     "upload:test": "tsx scripts/upload-test.ts",
     "upload:instagram": "tsx scripts/upload-instagram.ts",
-    "test:saju": "node --import tsx --test tests/saju.test.ts"
+    "test:saju": "node --import tsx --test tests/saju.test.ts tests/saju-dual.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",

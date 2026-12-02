@@ -1,4 +1,5 @@
 import { rankByViewCount } from '../lib/rankByViews'
+import { withSajuDual } from '../lib/saju/dual-catalog'
 import { supabase } from '../lib/supabase'
 import type {
   Question,
@@ -106,7 +107,7 @@ function mapInlineTest(data: InlineTestData): TestDefinition {
 function getPreloadedTests(): TestDefinition[] {
   const inlineData = typeof window !== 'undefined' ? window.__TESTS__ : undefined
   if (!inlineData || !Array.isArray(inlineData)) return []
-  return inlineData.map(mapInlineTest)
+  return withSajuDual(inlineData.map(mapInlineTest))
 }
 
 function mapFullInlineTest(data: FullInlineTestData): TestDefinition {
@@ -195,7 +196,7 @@ async function loadAllTests(): Promise<TestDefinition[]> {
 /** 테스트 전체. 운영은 공개된 것만, 로컬 개발은 미공개 예약분까지. */
 export function fetchAllTests(): Promise<TestDefinition[]> {
   if (!allTestsPromise) {
-    allTestsPromise = loadAllTests().catch((error: unknown) => {
+    allTestsPromise = loadAllTests().then(tests => withSajuDual(tests)).catch((error: unknown) => {
       allTestsPromise = null
       throw error
     })
