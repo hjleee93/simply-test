@@ -1,13 +1,11 @@
-import type { TestDefinition } from '../../types/test'
-import SajuAvatar from './SajuAvatar'
+import { DUAL_THUMBNAIL, DUAL_THUMBNAIL_SIZE, DUAL_THUMBNAIL_WEBP } from '../../lib/saju/dual-content'
 
-export default function SajuDualThumbnail({ test }: { test: TestDefinition }) {
-  const characters = [test.results.find(result => result.saju?.index === 17), test.results.find(result => result.saju?.index === 42)]
-  return <span className="grid size-full grid-cols-2 gap-1 rounded-xl bg-[#f5eadf] p-2" aria-hidden>
-    {characters.map((character, i) => <span key={i} className={'flex min-w-0 flex-col justify-center gap-2 rounded-xl p-1 ' + (i ? 'bg-[#ffe1d7]' : 'bg-[#e3efdf]')}>
-      <span className="text-center text-[10px] font-bold">{i ? '현실 부캐' : '사주 본캐'}</span>
-      <span className="block [&>div]:w-full">{character ? <SajuAvatar character={character} small /> : <span className="block text-center text-4xl">{i ? '🐴' : '🐍'}</span>}</span>
-      <span className="text-center text-[10px] font-bold">{i ? '지금의 나' : '캐릭터 속 나'}</span>
-    </span>)}
-  </span>
+/** 꾹꾹체를 이미지에 조판해 폰트 파일을 웹에 배포하지 않는다. */
+export default function SajuDualThumbnail({ priority = false }: { priority?: boolean }) {
+  return <picture className="block size-full" aria-hidden>
+    <source srcSet={DUAL_THUMBNAIL_WEBP} type="image/webp" />
+    <img src={DUAL_THUMBNAIL} alt="" width={DUAL_THUMBNAIL_SIZE} height={DUAL_THUMBNAIL_SIZE}
+      loading={priority ? 'eager' : 'lazy'} decoding="async" fetchPriority={priority ? 'high' : 'low'}
+      className="size-full object-contain transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-[1.04]" />
+  </picture>
 }

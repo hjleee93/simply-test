@@ -145,7 +145,7 @@ export default function TestDetail() {
               </picture>
             ) : (
               <div className="mx-auto mb-4 flex aspect-square w-full max-h-[360px] items-center justify-center overflow-hidden rounded-md bg-transparent">
-                {isDual ? <SajuDualThumbnail test={test} /> : <picture className="h-full w-full">
+                {isDual ? <SajuDualThumbnail priority /> : <picture className="h-full w-full">
                   {thumbnailWebp ? <source srcSet={thumbnailWebp} type="image/webp" /> : null}
                   <img
                     src={thumbnailSrc}
