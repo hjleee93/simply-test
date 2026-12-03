@@ -42,7 +42,7 @@ export default function TestListCard({
           onDark ? 'bg-[#211044]' : 'bg-transparent'
         }`}
       >
-        {test.id === DUAL_TEST_ID ? <SajuDualThumbnail test={test} /> : <picture className="h-full w-full">
+        {test.id === DUAL_TEST_ID ? <SajuDualThumbnail priority={priority} /> : <picture className="h-full w-full">
           {webpSrc ? <source srcSet={webpSrc} type="image/webp" /> : null}
           <img
             src={resolveCharacterImage(thumbnailChar)}

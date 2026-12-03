@@ -1,4 +1,7 @@
 export const DUAL_TEST_ID = 'saju-main-vs-alt'
+export const DUAL_THUMBNAIL = '/characters/saju-main-vs-alt/thumbnail-memoment-v2.png'
+export const DUAL_THUMBNAIL_WEBP = '/characters/saju-main-vs-alt/thumbnail-memoment-v2.webp'
+export const DUAL_THUMBNAIL_SIZE = 1000
 export const DUAL_TITLE = '사주 본캐 vs 현실 부캐'
 export const DUAL_DESCRIPTION = '사주 속 나는 이런데, 현실의 나는 어떨까? 생년월일시로 만나는 본캐와 일상 속 8가지 선택으로 찾는 부캐를 나란히 비교해요.'
 export const DUAL_LAUNCH_AT = '2026-12-02T00:00:00.000Z'

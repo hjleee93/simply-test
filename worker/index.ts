@@ -11,7 +11,7 @@ import {
 import ogConfig from '../src/lib/og.json'
 import { allowedCdnUrl, MEDIA_PROXY_PATH } from '../src/lib/mediaProxy'
 import { handleImageUpload } from './upload'
-import { DUAL_DESCRIPTION, DUAL_LAUNCH_AT, DUAL_TEST_ID, DUAL_TITLE } from '../src/lib/saju/dual-content'
+import { DUAL_DESCRIPTION, DUAL_LAUNCH_AT, DUAL_TEST_ID, DUAL_TITLE, DUAL_THUMBNAIL, DUAL_THUMBNAIL_SIZE } from '../src/lib/saju/dual-content'
 
 interface Env {
   SUPABASE_URL: string
@@ -143,7 +143,8 @@ async function fetchTestOg(env: Env, testId: string): Promise<TestOgRow | null> 
 
   if (error) throw error
   if (testId === DUAL_TEST_ID) return data && Date.now() >= Date.parse(DUAL_LAUNCH_AT)
-    ? { ...data, id: DUAL_TEST_ID, title: DUAL_TITLE, description: DUAL_DESCRIPTION } : null
+    ? { ...data, id: DUAL_TEST_ID, title: DUAL_TITLE, description: DUAL_DESCRIPTION,
+      og_image: DUAL_THUMBNAIL, og_image_width: DUAL_THUMBNAIL_SIZE, og_image_height: DUAL_THUMBNAIL_SIZE } : null
   return data
 }
 
