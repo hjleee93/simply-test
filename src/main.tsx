@@ -9,6 +9,9 @@ if (pathname.length > 1 && pathname.endsWith('/')) {
   window.history.replaceState(window.history.state, '', normalized)
 }
 
+// iOS Safari는 터치 리스너가 없으면 :active 스타일(.press 눌림 효과)을 적용하지 않는다.
+document.addEventListener('touchstart', () => {}, { passive: true })
+
 const root = document.getElementById('root')!
 
 // #root 안의 프리렌더는 크롤러용 정적 HTML이라 React 트리와 구조가 다르다.

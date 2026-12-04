@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AdminGuard from './components/AdminGuard'
 import ErrorBoundary from './components/ErrorBoundary'
 import { RoutePageMeta } from './components/PageMeta'
+import ScrollToTop from './components/ScrollToTop'
 import AdminHome from './pages/admin/AdminHome'
 import AdminLogin from './pages/admin/AdminLogin'
 import AdminTestEdit from './pages/admin/AdminTestEdit'
@@ -21,6 +22,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <RoutePageMeta />
+      <ScrollToTop />
       <ErrorBoundary>
         <Routes>
           <Route path="/" element={<Main />} />

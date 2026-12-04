@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import GenderSelector from '../components/GenderSelector'
 import { AlertIcon } from '../components/icons'
@@ -20,6 +20,9 @@ import { DUAL_TEST_ID } from '../lib/saju/dual-content'
 const SajuExperience = lazy(() => import('../components/saju/SajuExperience'))
 const SajuDualExperience = lazy(() => import('../components/saju/SajuDualExperience'))
 
+/** 고른 답이 잠깐 표시된 뒤 다음 문항으로 넘어간다. 그 사이 탭은 무시해 연타로 다음 문항까지 찍히지 않게 한다. */
+const ADVANCE_DELAY_MS = 180
+
 export default function Test() {
   const { slug } = useParams<{ slug: string }>()
   const navigate = useNavigate()
@@ -32,6 +35,11 @@ export default function Test() {
     testId: string
     questions: QuestionType[]
   } | null>(null)
+
+  const advanceTimer = useRef<number | null>(null)
+  useEffect(() => () => {
+    if (advanceTimer.current !== null) window.clearTimeout(advanceTimer.current)
+  }, [])
 
   useEffect(() => {
     if (!test) return
@@ -89,8 +97,16 @@ export default function Test() {
     )
   }
 
+  const goToQuestion = (nextIndex: number) => {
+    setCurrentIndex(nextIndex)
+    // 긴 문항에서 아래 답을 누른 경우에도 다음 문항은 위에서부터 보이게
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' })
+    // 방금 누른 버튼의 포커스가 다음 문항의 같은 자리 버튼에 남지 않게
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  }
+
   const handleSelect = (answerId: string, data: AnswerSelection) => {
-    if (!currentQuestion) return
+    if (!currentQuestion || advanceTimer.current !== null) return
 
     const nextAnswers = {
       ...answers,
@@ -112,22 +128,29 @@ export default function Test() {
         ? `/tests/${test.id}/result?${query}`
         : `/tests/${test.id}/result`
 
-      navigate(resultPath, {
-        state: session,
-        replace: true,
-      })
+      advanceTimer.current = window.setTimeout(() => {
+        navigate(resultPath, {
+          state: session,
+          replace: true,
+        })
+      }, ADVANCE_DELAY_MS)
       return
     }
 
-    setCurrentIndex((index) => index + 1)
+    const nextIndex = currentIndex + 1
+    advanceTimer.current = window.setTimeout(() => {
+      advanceTimer.current = null
+      goToQuestion(nextIndex)
+    }, ADVANCE_DELAY_MS)
   }
 
   const handlePrev = () => {
+    if (advanceTimer.current !== null) return
     if (currentIndex === 0) {
       if (requiresGender) setGender(undefined)
       return
     }
-    setCurrentIndex((index) => index - 1)
+    goToQuestion(currentIndex - 1)
   }
 
   const handleHeaderBack = () => {
@@ -181,13 +204,15 @@ export default function Test() {
           />
         ) : (
           <>
-            <Question
-              question={currentQuestion!}
-              selectedAnswerId={selectedAnswerId}
-              onSelect={handleSelect}
-              theme={pageTheme}
-              questionNumber={progressCurrent}
-            />
+            <div key={currentQuestion!.id} className="question-enter">
+              <Question
+                question={currentQuestion!}
+                selectedAnswerId={selectedAnswerId}
+                onSelect={handleSelect}
+                theme={pageTheme}
+                questionNumber={progressCurrent}
+              />
+            </div>
 
             {playChrome ? null : (
               <button

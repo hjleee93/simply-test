@@ -50,6 +50,20 @@
   #root {
     @apply min-h-svh;
   }
+
+  /* 모바일에서 탭할 때 회색 박스가 번쩍이는 기본 하이라이트를 끄고,
+   * 더블탭 확대 대기 없이 바로 반응하게 한다. 눌림 피드백은 .press 등으로 따로 준다. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a,
+  button,
+  summary,
+  label,
+  [role='button'] {
+    touch-action: manipulation;
+  }
 }
 
 @layer utilities {
@@ -135,6 +149,18 @@
     animation: reveal-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms) both;
   }
 
+  /* 처음부터 화면 안에 있던 요소는 애니메이션 없이 바로 보인다 */
+  .reveal.is-instant {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+
+  /* 다음 문항으로 넘어갈 때 살짝 옆에서 들어오기 */
+  .question-enter {
+    animation: question-enter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
   /* 탭을 바꿀 때 목록이 부드럽게 바뀌도록 */
   .tab-swap {
     animation: tab-swap 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -158,14 +184,18 @@
     }
 
     .tab-swap,
+    .question-enter,
     .press:active {
       animation: none;
       transform: none;
     }
   }
 
-  .wiggle-hover:hover {
-    animation: wiggle 0.35s steps(2, end);
+  /* 터치 기기에선 :hover가 탭 뒤에 붙어 남으므로 마우스에서만 */
+  @media (hover: hover) and (pointer: fine) {
+    .wiggle-hover:hover {
+      animation: wiggle 0.35s steps(2, end);
+    }
   }
 }
 
@@ -190,6 +220,17 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes question-enter {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 
