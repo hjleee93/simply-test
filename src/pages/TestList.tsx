@@ -1,15 +1,16 @@
-import { useMemo, useState } from 'react'
-import CategoryTabs, { type CategoryFilter } from '../components/CategoryTabs'
+import { useMemo } from 'react'
+import CategoryTabs from '../components/CategoryTabs'
 import PageLayout from '../components/PageLayout'
 import Reveal from '../components/Reveal'
 import TestListCard from '../components/TestListCard'
 import { useAllTests } from '../lib/useTests'
 import { isSajuTest, matchesCategoryTab, TEST_CATEGORIES } from '../lib/testCategories'
 import { ui } from '../lib/ui'
+import { useCategoryParam } from '../lib/useCategoryParam'
 
 export default function TestList() {
   const { tests, loading } = useAllTests()
-  const [activeCategory, setActiveCategory] = useState<CategoryFilter>(() => new URLSearchParams(window.location.search).get('category') === 'saju' ? 'saju' : 'all')
+  const [activeCategory, setActiveCategory] = useCategoryParam()
 
   const availableCategories = useMemo(
     () =>

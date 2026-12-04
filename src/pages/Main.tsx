@@ -1,6 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import CategoryTabs, { type CategoryFilter } from '../components/CategoryTabs'
+import CategoryTabs from '../components/CategoryTabs'
 import PageLayout from '../components/PageLayout'
 import Reveal from '../components/Reveal'
 import SpotlightCard from '../components/SpotlightCard'
@@ -10,6 +10,7 @@ import { pixelCharacterPath, pixelCharacterWebpPath } from '../lib/characters'
 import { isSajuTest, matchesCategoryTab, TEST_CATEGORIES } from '../lib/testCategories'
 import { rankByTrending } from '../lib/trending'
 import { ui } from '../lib/ui'
+import { useCategoryParam } from '../lib/useCategoryParam'
 import { useHomeTests } from '../lib/useTests'
 
 const NEW_SHELF_LIMIT = 6
@@ -27,7 +28,7 @@ function SectionHeader({ title, action }: { title: string; action?: ReactNode })
 
 export default function Main() {
   const { tests, loading } = useHomeTests()
-  const [activeCategory, setActiveCategory] = useState<CategoryFilter>(() => new URLSearchParams(window.location.search).get('category') === 'saju' ? 'saju' : 'all')
+  const [activeCategory, setActiveCategory] = useCategoryParam()
 
   // tests는 공개 최신순으로 온다. 사주는 아래 탭에서만 보여준다.
   const regularTests = useMemo(() => tests.filter((test) => !isSajuTest(test)), [tests])
