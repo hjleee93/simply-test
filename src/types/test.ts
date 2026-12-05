@@ -47,6 +47,17 @@ export type Question = {
   /** 질문 위에 보여줄 이미지. CDN URL 또는 / 로 시작하는 경로 */
   image?: string
   answers: Answer[]
+  /** 상황 퀴즈의 대화 및 정답 해설. 기존 일반 테스트에는 영향 없음. */
+  quiz?: {
+    context: string
+    messages: { who: string; text: string }[]
+    correctAnswerId: string
+    clue: string
+    trap: string
+    explanation: string
+    action: string
+    sources: { name: string; url: string }[]
+  }
 }
 
 export type SajuCharacterData = {

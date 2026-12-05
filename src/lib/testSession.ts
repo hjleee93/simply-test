@@ -4,6 +4,7 @@ export type TestSession = {
   answers: TestAnswers
   gender?: Gender
   /** 한 판에 낸 문항. 없으면 테스트의 전체 문항 순서. */
+  quizMode?: 'timed' | 'reading'
   questionIds?: number[]
 }
 
@@ -64,6 +65,7 @@ export function encodeSessionToSearchParams(session: TestSession, test: TestDefi
   if (answerChars.length !== questions.length) return ''
 
   params.set('a', answerChars)
+  if (test.id === 'scam-radar-test' && session.quizMode) params.set('m', session.quizMode)
   if (session.questionIds && session.questionIds.length !== test.questions.length) {
     params.set('q', session.questionIds.join('.'))
   }
@@ -122,6 +124,7 @@ export function decodeSessionFromSearchParams(
     answers,
     gender,
     questionIds: questionIds?.length ? questionIds : undefined,
+    quizMode: test.id === 'scam-radar-test' && params.get('m') === 'timed' ? 'timed' : test.id === 'scam-radar-test' && params.get('m') === 'reading' ? 'reading' : undefined,
   }
 }
 
@@ -135,6 +138,7 @@ export function resolveTestSession(
       answers: locationState.answers,
       gender: locationState.gender,
       questionIds: locationState.questionIds,
+      quizMode: locationState.quizMode,
     }
   }
 

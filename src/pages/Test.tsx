@@ -17,6 +17,8 @@ import { ui } from '../lib/ui'
 import type { Gender, Question as QuestionType, TestAnswers } from '../types/test'
 import { DUAL_TEST_ID } from '../lib/saju/dual-content'
 
+const ScamExperience = lazy(() => import('../components/scam/ScamExperience'))
+
 const SajuExperience = lazy(() => import('../components/saju/SajuExperience'))
 const SajuDualExperience = lazy(() => import('../components/saju/SajuDualExperience'))
 
@@ -66,6 +68,14 @@ export default function Test() {
   }, [currentIndex, questions, showGenderStep, test])
 
   const progressTotal = questions?.length ?? 0
+
+  if (test?.id === 'scam-radar-test' && test.questions.every((q) => q.quiz)) {
+    return <PageLayout backTo={`/tests/${test.id}`} backLabel="소개" hideFooter>
+      <Suspense fallback={<p className="py-12 text-center">상황 퀴즈 불러오는 중…</p>}>
+        <ScamExperience key={test.id} test={test} />
+      </Suspense>
+    </PageLayout>
+  }
 
   if (test?.resultTemplate === 'saju') {
     return <PageLayout backTo={`/tests/${test.id}`} backLabel="소개">

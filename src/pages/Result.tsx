@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import ScamAnswerReview from '../components/scam/ScamAnswerReview'
 import MemeResultCard from '../components/MemeResultCard'
 import PageLayout from '../components/PageLayout'
 import PageMeta from '../components/PageMeta'
@@ -23,6 +24,8 @@ import { ui } from '../lib/ui'
 type ResultLocationState = {
   answers?: TestAnswers
   gender?: Gender
+  quizMode?: 'timed' | 'reading'
+  questionIds?: number[]
 }
 
 export default function Result() {
@@ -185,7 +188,10 @@ export default function Result() {
         canonicalPath={`/tests/${test.id}`}
       />
       <h1 className="sr-only">{result.title} — {test.title} 결과</h1>
-      {resultCard}
+      <div className={test.id === 'scam-radar-test' ? 'scam-radar' : undefined}>
+        {resultCard}
+        {test.id === 'scam-radar-test' ? <ScamAnswerReview test={test} answers={answers} questionIds={session.questionIds} mode={session.quizMode} /> : null}
+      </div>
       <RecommendedTests
         excludeTestId={test.id}
         className="mt-8"
