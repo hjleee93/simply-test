@@ -8,7 +8,7 @@ export function withSajuDual(tests: TestDefinition[], now = new Date()): TestDef
   if (!source || Date.parse(DUAL_LAUNCH_AT) > now.getTime()) return tests
   const publishAt = new Date(Math.max(Date.parse(source.publishAt!), Date.parse(DUAL_LAUNCH_AT))).toISOString()
   return [{ ...source, id: DUAL_TEST_ID, title: DUAL_TITLE, description: DUAL_DESCRIPTION, publishAt,
-    thumbnailCharacter: DUAL_THUMBNAIL, ogImage: DUAL_THUMBNAIL, ogImageWidth: DUAL_THUMBNAIL_SIZE, ogImageHeight: DUAL_THUMBNAIL_SIZE,
+    thumbnailCharacter: DUAL_THUMBNAIL, ogTitle: undefined, ogImage: DUAL_THUMBNAIL, ogImageWidth: DUAL_THUMBNAIL_SIZE, ogImageHeight: DUAL_THUMBNAIL_SIZE,
     resultLabel: '본캐와 부캐', questions: DUAL_QUESTIONS.map(question => ({ ...question, answers: question.answers.map(({ id, text }) => ({ id, text })) })),
   }, ...tests]
 }

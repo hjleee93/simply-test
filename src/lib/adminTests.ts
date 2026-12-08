@@ -19,6 +19,7 @@ export type AdminTestRow = {
   requires_gender: boolean
   result_label: string | null
   min_score_per_answer: number | null
+  og_title: string | null
   og_image: string | null
   og_image_width: number | null
   og_image_height: number | null
@@ -34,6 +35,7 @@ export type AdminTestInput = {
   description: string
   category: TestCategoryId
   thumbnailCharacter: string
+  ogTitle: string
   ogImage: string
   ogImageWidth: number | null
   ogImageHeight: number | null
@@ -59,6 +61,7 @@ export function mapAdminRow(row: AdminTestRow): TestDefinition & { publishAt: st
     resultTemplate: (row.result_template as TestResultTemplate | null) ?? undefined,
     requiresGender: row.requires_gender,
     thumbnailCharacter: row.character,
+    ogTitle: row.og_title ?? undefined,
     ogImage: row.og_image ?? undefined,
     ogImageWidth: row.og_image_width ?? undefined,
     ogImageHeight: row.og_image_height ?? undefined,
@@ -99,6 +102,18 @@ function hasUnsafeOgChar(value: string): boolean {
   return false
 }
 
+export function normalizeOgTitle(value: string): string | null {
+  const trimmed = value.trim().replace(/\s+/g, ' ')
+  if (!trimmed) return null
+  if (trimmed.length > 120) {
+    throw new Error('OG 제목은 120자 이하로 입력해주세요.')
+  }
+  if (trimmed.includes('<') || trimmed.includes('>')) {
+    throw new Error('OG 제목에는 <, > 를 넣을 수 없어요.')
+  }
+  return trimmed
+}
+
 export function normalizeOgImage(value: string): string | null {
   const trimmed = value.trim()
   if (!trimmed) return null
@@ -136,6 +151,7 @@ export async function upsertAdminTest(input: AdminTestInput) {
     throw new Error('공개 시각을 확인해주세요.')
   }
 
+  const ogTitle = normalizeOgTitle(input.ogTitle)
   const ogImage = normalizeOgImage(input.ogImage)
   const ogSize = normalizeOgSize(input.ogImageWidth, input.ogImageHeight)
 
@@ -146,6 +162,7 @@ export async function upsertAdminTest(input: AdminTestInput) {
       description: input.description.trim(),
       category: input.category,
       character: input.thumbnailCharacter.trim() || 'adapted',
+      og_title: ogTitle,
       og_image: ogImage,
       og_image_width: ogSize.width,
       og_image_height: ogSize.height,

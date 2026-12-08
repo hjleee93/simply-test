@@ -24,25 +24,14 @@ export async function saveTestResult(payload: {
     if (localStorage.getItem(memoryKey) === memoryValue) return
   } catch { /* 저장소를 못 읽어도 서버에서 한 번 더 거른다. */ }
 
-  const { error } = await supabase.rpc('record_test_result', {
-    p_visitor_id: payload.visitorId,
-    p_test_slug: payload.testSlug,
-    p_result_id: payload.resultId,
-    p_score: payload.score,
+  const { error } = await supabase.from('test_results').insert({
+    visitor_id: payload.visitorId,
+    test_slug: payload.testSlug,
+    result_id: payload.resultId,
+    score: payload.score,
   })
 
-  if (error?.message.includes('record_test_result')) {
-    const inserted = await supabase.from('test_results').insert({
-      visitor_id: payload.visitorId,
-      test_slug: payload.testSlug,
-      result_id: payload.resultId,
-      score: payload.score,
-    })
-    if (inserted.error) {
-      console.error('Supabase save failed:', inserted.error.message)
-      return
-    }
-  } else if (error) {
+  if (error) {
     console.error('Supabase save failed:', error.message)
     return
   }

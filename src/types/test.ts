@@ -109,6 +109,8 @@ export type TestDefinition = {
   resultTemplate?: TestResultTemplate
   requiresGender?: boolean
   thumbnailCharacter?: string
+  /** 공유 카드 제목. 비어 있으면 title을 쓴다 */
+  ogTitle?: string
   /** 공유용 og:image. 비어 있으면 thumbnailCharacter로 폴백 */
   ogImage?: string
   ogImageWidth?: number

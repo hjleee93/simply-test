@@ -21,49 +21,44 @@ create policy "Anyone can insert test results"
   to anon
   with check (true);
 
--- 같은 방문자가 같은 테스트의 같은 결과를 다시 열면 행을 추가하지 않는다.
--- 결과가 바뀐 재시험만 새 행이 된다. 비율 집계는 방문자별 최신 행만 본다.
--- 이미 테이블이 있으면 이 함수만 SQL Editor에서 실행한다.
-create or replace function public.record_test_result(
-  p_visitor_id text,
-  p_test_slug text,
-  p_result_id text,
-  p_score integer
-)
-returns void
+-- 앞으로의 저장: 같은 방문자의 최신 결과와 같으면 행을 만들지 않는다.
+-- 직접 insert 를 그대로 써도 적용된다. 결과가 달라진 재시험만 새 행이 된다.
+-- 이미 테이블이 있으면 아래 함수와 트리거만 SQL Editor에서 실행한다.
+create or replace function public.skip_same_latest_test_result()
+returns trigger
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  latest_result text;
+  latest_score integer;
 begin
-  if p_visitor_id is null or char_length(p_visitor_id) < 8 or char_length(p_visitor_id) > 80
-     or p_test_slug is null or p_test_slug !~ '^[a-z0-9-]{1,80}$'
-     or p_result_id is null or char_length(p_result_id) < 1 or char_length(p_result_id) > 80
-     or p_score is null or p_score < 0 or p_score > 100 then
-    return;
+  perform pg_advisory_xact_lock(hashtextextended(new.visitor_id || ':' || new.test_slug, 0));
+
+  select result_id, score
+    into latest_result, latest_score
+  from public.test_results
+  where visitor_id = new.visitor_id
+    and test_slug = new.test_slug
+  order by created_at desc, id desc
+  limit 1;
+
+  if found and latest_result = new.result_id and latest_score = new.score then
+    return null;
   end if;
 
-  if exists (
-    select 1
-    from (
-      select result_id, score
-      from public.test_results
-      where visitor_id = p_visitor_id and test_slug = p_test_slug
-      order by created_at desc
-      limit 1
-    ) latest
-    where latest.result_id = p_result_id and latest.score = p_score
-  ) then
-    return;
-  end if;
-
-  insert into public.test_results (visitor_id, test_slug, result_id, score)
-  values (p_visitor_id, p_test_slug, p_result_id, p_score);
+  return new;
 end;
 $$;
 
-revoke all on function public.record_test_result(text, text, text, integer) from public;
-grant execute on function public.record_test_result(text, text, text, integer) to anon;
+revoke all on function public.skip_same_latest_test_result() from public;
+
+drop trigger if exists test_results_skip_same_latest on public.test_results;
+create trigger test_results_skip_same_latest
+  before insert on public.test_results
+  for each row
+  execute function public.skip_same_latest_test_result();
 
 -- 이미 테이블을 만든 경우: 아래만 실행
 -- alter table public.test_results add column if not exists visitor_id text;

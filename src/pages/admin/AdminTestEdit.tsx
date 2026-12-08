@@ -42,6 +42,7 @@ function emptyInput(): AdminTestInput {
     description: '',
     category: 'self',
     thumbnailCharacter: 'adapted',
+    ogTitle: '',
     ogImage: '',
     ogImageWidth: null,
     ogImageHeight: null,
@@ -179,6 +180,7 @@ export default function AdminTestEdit() {
           description: row.description,
           category: row.category as TestCategoryId,
           thumbnailCharacter: row.character,
+          ogTitle: row.og_title ?? '',
           ogImage: row.og_image ?? '',
           ogImageWidth: row.og_image_width,
           ogImageHeight: row.og_image_height,
@@ -343,6 +345,20 @@ export default function AdminTestEdit() {
             placeholder="adapted"
             onChange={(value) => setInput((prev) => ({ ...prev, thumbnailCharacter: value }))}
           />
+
+          <label className="block text-sm font-bold text-ink sm:col-span-2">
+            OG 제목
+            <input
+              value={input.ogTitle}
+              maxLength={120}
+              onChange={(e) => setInput((prev) => ({ ...prev, ogTitle: e.target.value }))}
+              className={fieldClassName()}
+              placeholder="비우면 테스트 제목을 써요"
+            />
+            <span className="mt-1 block text-xs font-normal text-muted">
+              카카오·페이스북 공유 카드 제목이에요. 화면의 테스트 제목은 바뀌지 않아요.
+            </span>
+          </label>
 
           <AdminImageUpload
             label="OG 이미지"

@@ -25,6 +25,7 @@ export default function AdminSajuEdit() {
   const [title, setTitle] = useState(SAJU_TITLE)
   const [description, setDescription] = useState(SAJU_DESCRIPTION)
   const [thumbnail, setThumbnail] = useState(SAJU_ATLAS_URL)
+  const [ogTitle, setOgTitle] = useState('')
   const [ogImage, setOgImage] = useState('')
   const [ogSize, setOgSize] = useState<{ width: number | null; height: number | null }>({ width: null, height: null })
   const [publishAt, setPublishAt] = useState('2099-01-01T00:00')
@@ -49,7 +50,7 @@ export default function AdminSajuEdit() {
         setMessage('기존 상성 후보에 육합·충과 다른 번호가 있어요. 후보를 수정하거나 초기화한 뒤 저장해주세요.')
       }
       setResults(row.results); setTitle(row.title); setDescription(row.description)
-      setThumbnail(row.character); setOgImage(row.og_image ?? '')
+      setThumbnail(row.character); setOgTitle(row.og_title ?? ''); setOgImage(row.og_image ?? '')
       setOgSize({ width: row.og_image_width, height: row.og_image_height })
       setPublishAt(localTime(row.publish_at))
       setDraft(new Date(row.publish_at).getFullYear() >= 2099)
@@ -89,7 +90,7 @@ export default function AdminSajuEdit() {
       const publishing = new Date(publishAt).getTime() <= Date.now()
       validateSajuResults(results, !draft)
       await upsertAdminTest({ id, title, description, category: 'self', thumbnailCharacter: thumbnail,
-        ogImage, ogImageWidth: ogSize.width, ogImageHeight: ogSize.height,
+        ogTitle, ogImage, ogImageWidth: ogSize.width, ogImageHeight: ogSize.height,
         scoringMode: 'pattern', resultTemplate: 'saju', requiresGender: true, resultLabel: '사주 캐릭터',
         questions: [], results, publishAt: draft ? '2099-01-01T00:00:00.000Z' : new Date(publishAt).toISOString() })
       setMessage(draft ? '초안으로 저장했어요.' : publishing ? '저장했어요. 공개된 테스트에 반영돼요.' : '예약 상태로 저장했어요.')
@@ -161,6 +162,10 @@ export default function AdminSajuEdit() {
         }} /> 초안으로 보관 · 체크 해제 시 공개 시각에 맞춰 노출돼요.</label>
         <label className="text-sm font-bold sm:col-span-2">소개<textarea className={field} value={description} onChange={e => setDescription(e.target.value)} rows={2} /></label>
         <AdminImageUpload label="썸네일" kind="thumbnail" testId={id} value={thumbnail} onChange={setThumbnail} />
+        <label className="text-sm font-bold sm:col-span-2">OG 제목
+          <input className={field} maxLength={120} value={ogTitle} placeholder="비우면 테스트 제목을 써요" onChange={e => setOgTitle(e.target.value)} />
+          <span className="mt-1 block text-xs font-normal text-muted">카카오·페이스북 공유 카드 제목이에요. 화면 제목은 바뀌지 않아요.</span>
+        </label>
         <AdminImageUpload label="공유 미리보기 이미지" kind="og" testId={id} value={ogImage} onChange={setOgImage} onDimensions={setOgSize} />
         <AdminImageUpload label="60종 전체 시안 · 6열 × 10행" kind="thumbnail" testId={id} optimize={false}
           value={results[0]?.saju?.atlasUrl ?? ''}

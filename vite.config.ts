@@ -98,6 +98,7 @@ type FullTestData = {
   requiresGender: boolean
   resultLabel: string | null
   minScorePerAnswer: number | null
+  ogTitle: string | null
   ogImage: string | null
   ogImageWidth: number | null
   ogImageHeight: number | null
@@ -304,6 +305,7 @@ async function loadPublishedTests(
       requiresGender: row.requires_gender ?? false,
       resultLabel: row.result_label ?? null,
       minScorePerAnswer: row.min_score_per_answer ?? null,
+      ogTitle: typeof row.og_title === 'string' ? row.og_title : null,
       ogImage: typeof row.og_image === 'string' ? row.og_image : null,
       ogImageWidth: typeof row.og_image_width === 'number' ? row.og_image_width : null,
       ogImageHeight: typeof row.og_image_height === 'number' ? row.og_image_height : null,

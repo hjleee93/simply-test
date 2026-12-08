@@ -25,6 +25,7 @@ type TestRow = {
   result_label: string | null
   min_score_per_answer: number | null
   publish_at?: string | null
+  og_title?: string | null
   og_image?: string | null
   og_image_width?: number | null
   og_image_height?: number | null
@@ -54,6 +55,7 @@ type FullInlineTestData = {
   requiresGender: boolean
   resultLabel: string | null
   minScorePerAnswer: number | null
+  ogTitle?: string | null
   ogImage?: string | null
   ogImageWidth?: number | null
   ogImageHeight?: number | null
@@ -80,6 +82,7 @@ function mapRow(row: TestRow): TestDefinition {
     resultTemplate: (row.result_template as TestResultTemplate | null) ?? undefined,
     requiresGender: row.requires_gender,
     thumbnailCharacter: row.character,
+    ogTitle: row.og_title ?? undefined,
     ogImage: row.og_image ?? undefined,
     ogImageWidth: row.og_image_width ?? undefined,
     ogImageHeight: row.og_image_height ?? undefined,
@@ -122,6 +125,7 @@ function mapFullInlineTest(data: FullInlineTestData): TestDefinition {
     resultTemplate: (data.resultTemplate as TestResultTemplate | null) ?? undefined,
     requiresGender: data.requiresGender,
     thumbnailCharacter: data.character,
+    ogTitle: data.ogTitle ?? undefined,
     ogImage: data.ogImage ?? undefined,
     ogImageWidth: data.ogImageWidth ?? undefined,
     ogImageHeight: data.ogImageHeight ?? undefined,

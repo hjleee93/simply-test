@@ -4,6 +4,7 @@ import {
   adaptShellHtml,
   patchOgImageTags,
   patchPageMeta,
+  patchShareTitle,
   testIdFromPath,
   testPageKind,
   testPageTitle,
@@ -119,6 +120,7 @@ interface TestOgRow {
   title: string
   description: string
   character: string
+  og_title: string | null
   og_image: string | null
   og_image_width: number | null
   og_image_height: number | null
@@ -136,14 +138,14 @@ async function fetchTestOg(env: Env, testId: string): Promise<TestOgRow | null> 
   const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY)
   const { data, error } = await supabase
     .from('tests')
-    .select('id, title, description, character, og_image, og_image_width, og_image_height')
+    .select('id, title, description, character, og_title, og_image, og_image_width, og_image_height')
     .eq('id', testId === DUAL_TEST_ID ? 'saju-character-test' : testId)
     .lte('publish_at', new Date().toISOString())
     .maybeSingle()
 
   if (error) throw error
   if (testId === DUAL_TEST_ID) return data && Date.now() >= Date.parse(DUAL_LAUNCH_AT)
-    ? { ...data, id: DUAL_TEST_ID, title: DUAL_TITLE, description: DUAL_DESCRIPTION,
+    ? { ...data, id: DUAL_TEST_ID, title: DUAL_TITLE, description: DUAL_DESCRIPTION, og_title: null,
       og_image: DUAL_THUMBNAIL, og_image_width: DUAL_THUMBNAIL_SIZE, og_image_height: DUAL_THUMBNAIL_SIZE } : null
   return data
 }
@@ -207,6 +209,7 @@ async function handleMissingTestPage(
     ),
     {
       title,
+      ogTitle: kind === 'detail' ? row.og_title ?? undefined : undefined,
       description: row.description,
       canonicalUrl: `${origin}${canonicalPath}`,
       pageUrl: `${origin}${url.pathname}`,
@@ -247,12 +250,16 @@ async function handleTestHtml(request: Request, env: Env, testId: string): Promi
     height: row.og_image_height,
     alt: row.title,
   })
-  const html = patchOgImageTags(await assetResponse.text(), {
+  let html = patchOgImageTags(await assetResponse.text(), {
     image: toAbsoluteImageUrl(origin, og.image),
     width: og.width,
     height: og.height,
     alt: og.alt,
   })
+  const ogTitle = row.og_title?.trim()
+  if (testPageKind(new URL(request.url).pathname) === 'detail' && ogTitle) {
+    html = patchShareTitle(html, ogTitle)
+  }
 
   return htmlResponse(html, assetResponse.status, assetResponse.headers)
 }

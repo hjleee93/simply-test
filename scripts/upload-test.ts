@@ -7,7 +7,7 @@
  *
  * --file 은 TestDefinition 객체를 default export 하는 .ts 파일 (scripts/test-draft.example.ts 참고).
  * --publish-at 을 생략하면 지금 바로 공개된다. 미래 시각을 주면 그 시각부터 자동 공개된다
- * (코드 재배포 불필요 — sitemap은 워커가 갱신. OG 이미지는 관리자 og_image 또는 이 파일의 ogImage).
+ * (코드 재배포 불필요 — sitemap은 워커가 갱신. OG 제목·이미지는 관리자 값 또는 이 파일의 ogTitle, ogImage).
  */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -68,6 +68,7 @@ async function main() {
       description: test.description,
       category: test.category,
       character: test.thumbnailCharacter ?? 'adapted',
+      ...(test.ogTitle !== undefined ? { og_title: test.ogTitle.trim() || null } : {}),
       ...(test.ogImage !== undefined
         ? {
             og_image: test.ogImage.trim() || null,

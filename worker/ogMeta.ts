@@ -29,6 +29,7 @@ function replaceMeta(
 
 export type PageMetaPatch = OgMetaPatch & {
   title: string
+  ogTitle?: string
   description: string
   canonicalUrl: string
   pageUrl: string
@@ -94,6 +95,12 @@ export function testPageTitle(title: string, kind: TestPageKind, siteName: strin
   return `${title}${suffix} | ${siteName}`
 }
 
+/** 정적 HTML의 og:title / twitter:title 만 관리자 OG 제목으로 바꾼다. 화면 title은 그대로 둔다. */
+export function patchShareTitle(html: string, title: string): string {
+  const next = replaceMeta(html, 'property', 'og:title', title)
+  return replaceMeta(next, 'name', 'twitter:title', title)
+}
+
 /** 정적 HTML의 og:image / twitter:image 를 관리자에 저장된 값으로 바꾼다. */
 export function patchOgImageTags(html: string, meta: OgMetaPatch): string {
   let next = removeMeta(html, 'property', 'og:image:width')
@@ -127,11 +134,12 @@ export function patchPageMeta(html: string, meta: PageMetaPatch): string {
   let next = patchOgImageTags(html, meta)
   next = replaceMeta(next, 'name', 'description', meta.description)
   next = replaceMeta(next, 'name', 'robots', meta.robots)
-  next = replaceMeta(next, 'property', 'og:title', meta.title)
+  const shareTitle = meta.ogTitle?.trim() || meta.title
+  next = replaceMeta(next, 'property', 'og:title', shareTitle)
   next = replaceMeta(next, 'property', 'og:description', meta.description)
   next = replaceMeta(next, 'property', 'og:url', meta.pageUrl)
   next = replaceMeta(next, 'property', 'og:type', meta.type)
-  next = replaceMeta(next, 'name', 'twitter:title', meta.title)
+  next = replaceMeta(next, 'name', 'twitter:title', shareTitle)
   next = replaceMeta(next, 'name', 'twitter:description', meta.description)
   next = replaceCanonical(next, meta.canonicalUrl)
   return replaceTitle(next, meta.title)

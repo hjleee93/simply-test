@@ -9,6 +9,8 @@ create table if not exists public.tests (
   category text not null,
   -- 썸네일·인트로 캐릭터 이미지 id (예: 'steel', 'kkondae/main'). public/characters/pixel/{character}.png
   character text not null,
+  -- 공유 카드 제목. 비어 있으면 title을 쓴다. 화면 제목과는 따로 둔다.
+  og_title text,
   -- 공유용 og:image. http(s) URL 또는 사이트 경로. 비어 있으면 character 썸네일로 폴백.
   -- 관리자에서 바꾸면 워커가 HTML에 반영하므로 재배포가 필요 없다.
   og_image text,
@@ -41,6 +43,7 @@ create policy "Published tests are readable by anyone"
   to anon
   using (publish_at <= now());
 
+alter table public.tests add column if not exists og_title text;
 alter table public.tests add column if not exists og_image text;
 alter table public.tests add column if not exists og_image_width integer;
 alter table public.tests add column if not exists og_image_height integer;

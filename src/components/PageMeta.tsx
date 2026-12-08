@@ -17,6 +17,7 @@ export interface PageMetaProps {
   url?: string
   canonicalPath?: string
   type?: string
+  ogTitle?: string
   noindex?: boolean
   jsonLd?: Record<string, unknown> | Record<string, unknown>[]
 }
@@ -80,6 +81,7 @@ export default function PageMeta({
   url,
   canonicalPath,
   type = DEFAULT_OG.type,
+  ogTitle,
   noindex = false,
   jsonLd,
 }: PageMetaProps) {
@@ -90,11 +92,12 @@ export default function PageMeta({
       ? toAbsoluteUrl(canonicalPath)
       : pageUrl.replace(/\?.*$/, '') || toAbsoluteUrl('/')
 
+    const shareTitle = ogTitle?.trim() || title
     document.title = title
 
     upsertMeta('name', 'description', description)
     upsertMeta('property', 'og:site_name', SITE_NAME)
-    upsertMeta('property', 'og:title', title)
+    upsertMeta('property', 'og:title', shareTitle)
     upsertMeta('property', 'og:description', description)
     upsertMeta('property', 'og:image', imageUrl)
     if (imageWidth != null && imageHeight != null) {
@@ -109,7 +112,7 @@ export default function PageMeta({
     if (pageUrl) upsertMeta('property', 'og:url', pageUrl)
 
     upsertMeta('name', 'twitter:card', 'summary_large_image')
-    upsertMeta('name', 'twitter:title', title)
+    upsertMeta('name', 'twitter:title', shareTitle)
     upsertMeta('name', 'twitter:description', description)
     upsertMeta('name', 'twitter:image', imageUrl)
     if (imageAlt) {
@@ -141,6 +144,7 @@ export default function PageMeta({
     url,
     canonicalPath,
     type,
+    ogTitle,
     noindex,
     jsonLd,
   ])
@@ -207,6 +211,7 @@ export function RoutePageMeta() {
         imageAlt={ogImage.alt}
         type={subpage === 'result' ? 'article' : 'website'}
         canonicalPath={canonicalPath}
+        ogTitle={subpage ? undefined : test.ogTitle}
         noindex={Boolean(subpage)}
         jsonLd={jsonLd}
       />
